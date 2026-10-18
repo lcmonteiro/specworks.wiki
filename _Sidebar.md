@@ -61,4 +61,3 @@
 
 - [Python API](API)
 - [Development](Development)
-- [Simulation report](Simulation-Report)
