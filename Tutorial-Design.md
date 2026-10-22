@@ -226,3 +226,7 @@ parallel in separate sessions:
 Both start with `specworks start implement`, which re-checks `gate design`.
 > The skill reports a table of interfaces (file, new or extended, requirement)
 > and stops: "run `/specworks-test add-short-links`".
+
+---
+
+**Next →** [4. test](Tutorial-Test)

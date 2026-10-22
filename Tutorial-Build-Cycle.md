@@ -118,3 +118,7 @@ gate review: passed
 > `no open findings: the build is done` ends the build: it writes the trace,
 > summarises each cycle (API, tests, code, findings found, resolved and
 > accepted) and suggests `/specworks-validate add-short-links`.
+
+---
+
+**Next →** [8. validate](Tutorial-Validate)

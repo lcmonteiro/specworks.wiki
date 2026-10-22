@@ -177,3 +177,7 @@ add-short-links (phase: refine)
 > [!NOTE]
 > The open question "Should codes expire?" is the seed of change 2
 > ([Change 2: modifying a capability with a living spec](Tutorial-Modify)).
+
+---
+
+**Next →** [2. specify](Tutorial-Specify)

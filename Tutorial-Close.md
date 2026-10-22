@@ -138,3 +138,7 @@ links
 > `spec show` now returns the living requirements and `nextId: REQ-LINK-003`.
 > That is where change 2 starts. The skill ends by suggesting one commit for the
 > code, the living docs and the archive.
+
+---
+
+**Next →** [Change 2: modifying a capability with a living spec](Tutorial-Modify)

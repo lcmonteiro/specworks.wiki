@@ -76,5 +76,5 @@ abandoned: product dropped vanity codes
 $ specworks phase done --change tidy-store-internals
 error: a change becomes done only through `specworks close`, which merges its specs and archives it
 $ specworks start done --change tidy-store-internals
-error: cannot start 'done'; phases are refine, specify, design, test, code, review, validate, close (`specworks close` finishes a change)
+error: cannot start 'done'; phases are refine, specify, design, implement, review, validate, close (`specworks close` finishes a change)
 ```

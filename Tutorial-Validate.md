@@ -155,3 +155,7 @@ review.md and the diff, and samples each requirement's `@req` code and the
 
 Each problem is CRITICAL (the spec is not met, or a check is unreliable) or a
 WARNING, with the file and the phase that fixes it.
+
+---
+
+**Next →** [9. close](Tutorial-Close)

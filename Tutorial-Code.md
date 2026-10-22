@@ -136,3 +136,7 @@ The work is committed on the branch before the review, so
 `git diff main...HEAD` shows it. The skill reports tasks done, files changed,
 where each requirement is implemented (from the trace) and the test results,
 then stops: "run `/specworks-review add-short-links`".
+
+---
+
+**Next →** [6. review](Tutorial-Review)

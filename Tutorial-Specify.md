@@ -373,3 +373,7 @@ as numbered options, one marked `(recommended)`:
 The rest of this tutorial takes the second option, one phase at a time, so each
 step can be seen; [Build cycle](Tutorial-Build-Cycle) shows what
 `/specworks-build` does with the same steps.
+
+---
+
+**Next →** [3. design](Tutorial-Design)

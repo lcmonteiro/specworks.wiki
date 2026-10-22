@@ -200,3 +200,7 @@ links                        REQ-LINK-  0 req  src/shortlink/docs/spec.md
 The set-up is committed on `main`, and the first change is developed on a
 branch (`git checkout -b add-short-links`): review compares the branch with
 its base.
+
+---
+
+**Next →** [1. refine](Tutorial-Refine)

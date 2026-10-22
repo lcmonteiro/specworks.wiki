@@ -35,3 +35,7 @@ then code. The same flow can be run in bigger steps: `/specworks-build` runs
 design, implement and review in cycles, and `/specworks-done` runs validate and
 close. Every skill stops at the end with one closing question or a numbered
 list of next steps, with one marked `(recommended)`.
+
+---
+
+**Next →** [0. Set up the project](Tutorial-Setup)

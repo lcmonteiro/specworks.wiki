@@ -199,3 +199,7 @@ question:
 ```
 
 The tutorial takes option 1.
+
+---
+
+**Next →** [5. code](Tutorial-Code)

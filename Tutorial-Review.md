@@ -263,3 +263,7 @@ $ specworks gate review --change add-short-links --base main --allow-open --no-r
 ```
 
 All routing rules: [Review findings and build cycles](Reference-Findings).
+
+---
+
+**Next →** [7. The second build cycle](Tutorial-Build-Cycle)
