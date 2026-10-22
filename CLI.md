@@ -41,7 +41,7 @@ nearest config in this folder or its parents.
 
 | Area | Commands |
 |---|---|
-| [Project and workspace](CLI-Project) | `version`, `init`, `skills`, `context`, `module add`, `module list` |
-| [Changes and phases](CLI-Changes) | `new`, `list`, `status`, `phase`, `start`, `skip-specs`, `abandon` |
-| [Specs, tasks and diagrams](CLI-Specs) | `spec list`, `spec show`, `capability add`, `instructions`, `check`, `trace`, `task list/done/undo`, `diagrams` |
-| [Gates, review and close](CLI-Workflow) | `gate`, `run`, `review`, `cycle`, `validate`, `close` |
+| [Project and workspace](CLI-Project) | [`version`](CLI-Project#specworks-version), [`init`](CLI-Project#specworks-init), [`skills`](CLI-Project#specworks-skills), [`update`](CLI-Project#specworks-update), [`context`](CLI-Project#specworks-context), [`module add`, `module list`](CLI-Project#specworks-module-add--module-list) |
+| [Changes and phases](CLI-Changes) | [`new`](CLI-Changes#specworks-new), [`list`](CLI-Changes#specworks-list), [`status`](CLI-Changes#specworks-status), [`phase`](CLI-Changes#specworks-phase), [`start`](CLI-Changes#specworks-start), [`skip-specs`](CLI-Changes#specworks-skip-specs), [`abandon`](CLI-Changes#specworks-abandon) |
+| [Specs, tasks and diagrams](CLI-Specs) | [`spec list`, `spec show`](CLI-Specs#specworks-spec-list--spec-show), [`capability add`](CLI-Specs#specworks-capability-add), [`instructions`](CLI-Specs#specworks-instructions), [`check`](CLI-Specs#specworks-check), [`trace`](CLI-Specs#specworks-trace), [`task list`, `task done`, `task undo`](CLI-Specs#specworks-task-list--done--undo), [`diagrams`](CLI-Specs#specworks-diagrams) |
+| [Gates, review and close](CLI-Workflow) | [`gate`](CLI-Workflow#specworks-gate), [`run`](CLI-Workflow#specworks-run), [`review`](CLI-Workflow#specworks-review), [`cycle`](CLI-Workflow#specworks-cycle), [`validate`](CLI-Workflow#specworks-validate), [`close`](CLI-Workflow#specworks-close) |

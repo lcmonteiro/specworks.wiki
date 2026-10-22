@@ -42,7 +42,7 @@ $ specworks spec show links --json
         ...
 ```
 
-[`proposal.md`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/proposal.md):
+[`proposal.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/proposal.md):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/proposal.md -->
 ```markdown
@@ -105,7 +105,7 @@ add-link-expiry: valid (0 errors, 1 warnings)
 
 After copying it back, the final delta:
 
-[`specs/links/spec.md`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/specs/links/spec.md):
+[`specs/links/spec.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/specs/links/spec.md):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/specs/links/spec.md -->
 ```markdown
@@ -199,7 +199,7 @@ add-link-expiry: phase design → design
 This time the API is *extended*, with defaults so existing callers do not
 break:
 
-[`design.md`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/design.md):
+[`design.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/design.md):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/design.md -->
 ```markdown
@@ -235,7 +235,7 @@ gate design: passed
 
 The new tests use a fake clock through the injected `clock`:
 
-[`tests/test_store.py (the tests added by this change)`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/tests/test_store.py):
+[`tests/test_store.py (the tests added by this change)`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/tests/test_store.py):
 
 <!-- include: examples/shortlink/tests/test_store.py start-at="class FakeClock" -->
 ```python
@@ -284,7 +284,7 @@ gate test: passed
 
 One tag can name several requirements: `shorten` now implements two.
 
-[`src/shortlink/store.py (final)`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/src/shortlink/store.py):
+[`src/shortlink/store.py (final)`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/src/shortlink/store.py):
 
 <!-- include: examples/shortlink/src/shortlink/store.py -->
 ```python
@@ -377,7 +377,7 @@ $ specworks gate review --change add-link-expiry --base main
 gate review: passed
 ```
 
-[`review.md`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/review.md):
+[`review.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/review.md):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-link-expiry/review.md -->
 ```markdown
@@ -413,7 +413,7 @@ archived -> spec/changes/archive/2026-10-17-add-link-expiry
 REQ-LINK-002 is replaced in place (same position, all three criteria), and
 REQ-LINK-003 is appended:
 
-[`src/shortlink/docs/spec.md`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/src/shortlink/docs/spec.md):
+[`src/shortlink/docs/spec.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/src/shortlink/docs/spec.md):
 
 <!-- include: examples/shortlink/src/shortlink/docs/spec.md -->
 ```markdown
@@ -482,7 +482,7 @@ The system SHALL accept an optional lifetime in seconds when shortening a URL; t
 - **THEN** it raises `ValueError`
 ```
 
-[`src/shortlink/docs/requirements.md`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/src/shortlink/docs/requirements.md):
+[`src/shortlink/docs/requirements.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/src/shortlink/docs/requirements.md):
 
 <!-- include: examples/shortlink/src/shortlink/docs/requirements.md -->
 ```markdown

@@ -10,56 +10,73 @@ indented lines under it belong to it:
   - **Decision**: back to design: return `ResetToken` from `ResetService.request_reset`
 ```
 
-- `- [ ]` open, `- [x]` resolved. `*`, `+` and `1.` bullets, and a bold
+- `- [ ]` open, `- [x]` resolved. `*`, `+`, `1.` and `1)` bullets, and a bold
   `**R1**`, are read too.
-- Any other checkbox at the top level is reported, never skipped: a finding
-  the parser could not see would let the review gate pass with it open.
+- Any other checkbox, at the top level or indented with no finding above it,
+  is reported, never skipped (`line 7: '...' is not a finding; write it as
+  '- [ ] R<n> **<type>** ...'`): a finding the parser could not see would let
+  the review gate pass with it open. An indented checkbox under a finding is a
+  sub-step of that finding.
 - HTML comments and code fences are ignored (a finding in a fence is an
   example).
 
 ## Types
 
-| Type | Means | Phase that resolves it |
+| Type | Means | Step that resolves it |
 |---|---|---|
 | `spec-gap` | behaviour no requirement describes, or a requirement that is wrong | specify (stops a build) |
 | `design-gap` | the code differs from Interfaces/Decisions, or implementing proved them wrong | design |
-| `test-gap` | a test does not really check its criterion | test |
-| `code-gap` | the code misses part of a requirement | code |
+| `test-gap` | a test does not really check its criterion | test (half of implement) |
+| `code-gap` | the code misses part of a requirement | code (half of implement) |
 | `tag` | a tag missing, misplaced or to a wrong ID | code |
 | `quality` | security, data loss, error handling, an obvious bug | code |
 
-An open finding with another type and no `back to` is an error:
+The type is the first bold word of the finding that is one of these (any
+case). An open finding with another type and no `back to` is an error:
 
 ```text
-R1: type 'style' is not one of spec-gap, design-gap, test-gap, code-gap, tag, quality; name one, or add a Decision 'back to <specify|design|test|code>: ...'
+R1: type 'style' is not one of spec-gap, design-gap, test-gap, code-gap, tag, quality; name one, or add a Decision 'back to <specify|design|implement|test|code>: ...'
 ```
 
 ## Decisions
 
-`back to <specify|design|test|code>: <proposal>`
-: sends the finding to that phase, overriding its type. It stays open.
+`back to <specify|design|implement|test|code>: <proposal>`
+: sends the finding to that step, overriding its type. It stays open.
+  `implement` means both halves.
 
-`done in <specify|design|test|code>: <what changed>`
-: that phase carried out its part; the finding now needs the phase **after**
-  it (`done in specify` → design). It stays open until review confirms it.
+`done in <specify|design|implement|test|code>: <what changed>`
+: that step carried out its part; the finding now needs the step **after** it
+  (`done in specify` → design, `done in design` → implement, `done in
+  implement`, `test` or `code` → review). It stays open until review confirms
+  it.
 
 `accepted: <reason>`
-: closes the finding without a change; only with your explicit agreement.
+: closes the finding without a change; only with your explicit agreement. A
+  convention: what closes a finding is the ticked box, the CLI does not read
+  the word.
 
 code fixed / spec updated / design updated
 : the fix was made in review; the box is ticked.
 
 ## Where the next cycle starts
 
-`specworks cycle` takes the earliest phase any open finding needs, and runs
-every later phase up to review:
+`specworks cycle` takes the earliest step any open finding needs, and runs
+every later step up to review. `test` and `code` are the two halves of
+implement and run in parallel:
 
-| Earliest phase needed | Next cycle |
+| Steps the open findings need | Next cycle |
 |---|---|
-| code | code → review |
-| test | test → code → review |
-| design | design → test → code → review |
+| code only | code → review |
+| test only | test → review |
+| test and code, or `implement` | test \| code → review |
+| design | design → test \| code → review |
+| review (a step already did its part with `done in`) | review |
 | specify | none: `handOver: /specworks-specify`; the build stops |
+| none (no open finding) | the build is done: next is `/specworks-validate` |
+
+With no `review.md` yet, `cycle` says so (`not reviewed yet: no review.md`).
+Its JSON holds `reviewed`, `open` (each with `id`, `type`, `text`, `phase`,
+`doneIn`), `startAt`, `phases` and `handOver`.
 
 Examples of every case, with real output: [6. review](Tutorial-Review).
 

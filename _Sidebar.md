@@ -32,6 +32,7 @@
 
 - [Skills](Skills)
   - [/specworks-adopt](Skills-Adopt)
+  - [/specworks-baseline](Skills-Baseline)
   - [/specworks-refine](Skills-Refine)
   - [/specworks-specify](Skills-Specify)
   - [/specworks-design](Skills-Design)
@@ -41,6 +42,7 @@
   - [/specworks-build](Skills-Build)
   - [/specworks-validate](Skills-Validate)
   - [/specworks-close](Skills-Close)
+  - [/specworks-done](Skills-Done)
 - [CLI reference](CLI)
   - [Project and workspace](CLI-Project)
   - [Changes and phases](CLI-Changes)

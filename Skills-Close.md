@@ -1,26 +1,28 @@
 # /specworks-close
 
-:Phase: close (last; the change ends `done`)
+:Phase: close (the last; the change ends `done`)
 :Writes: the living docs in `<capability path>/<docs_dir>/`; the config for new capabilities
-:Next: commit code, living docs and archive together
+:Next: commit and open a PR (recommended); after a baseline, `/specworks-baseline <next capability>` (or `/specworks-refine <fix-ref>` for the first waiting bug change when none is left); or stop
 :Example: [9. close](Tutorial-Close)
 
 Turn what the change decided into the project's lasting truth: the deltas are
 merged into each capability's living spec next to its code, the design
 knowledge worth keeping moves there too, and the change folder is archived.
 Use it when a change has passed validate, or when you say "close the change",
-"archive the change" or "merge the specs".
+"archive the change" or "merge the specs". To validate and close in one run,
+use [/specworks-done](Skills-Done). It edits only the living docs and, for new
+capabilities, the config: no code, tests or delta specs.
 
 ## Steps
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Start the phase | `specworks start close --change <ref>` | `gate validate`; failures point to `-> /specworks-<phase>` |
-| 2 | Register new capabilities | `specworks spec show <ref> --json` (`"new": true`), then `specworks capability add <name> --path ... [--prefix <P>]` | the prefix the delta's IDs already use (confirmed with you) |
-| 3 | Show the merge plan | `specworks close --change <ref> --dry-run --no-run` | per capability: living spec (new or existing), requirements ADDED / MODIFIED / REMOVED. Asks "Merge and archive?" |
-| 4 | Living design and architecture | `specworks context --json` (`docsPath`); `specworks diagrams --dir <docsPath>` | where to write `design.md`, `architecture.md`, `diagrams/` |
+| 1 | Start the phase | `specworks start close --change <ref>` | `gate validate` (the same checks as `specworks validate`); failures point to `-> /specworks-<phase>`, and it stops. It also stops when `/specworks-validate` reported FAIL in this conversation (its reading included) and nothing changed since, because the gate cannot see that reading |
+| 2 | Register new capabilities | `specworks spec show <ref> --json` (`"new": true`), then `specworks capability add <name> --path <code path> [--module <m>] [--prefix <P>] [--description "<one line>"]` | asks "Register `<name>` in `<module>` at `<code path>`? (yes/no)" (on no, takes your module and path); keeps the prefix the delta's IDs already use |
+| 3 | Show the merge plan | `specworks close --change <ref> --dry-run --no-run` | per capability: living spec (new or existing), requirements ADDED / MODIFIED / REMOVED. `--no-run` (only with `--dry-run`) skips test, lint and typecheck, which step 1 just ran; step 5 runs them again before anything is written. Asks "Merge and archive? (yes/no)" |
+| 4 | Living design and architecture | `specworks context --json` (`docsPath`); `specworks diagrams --dir <docsPath>` | where to write `design.md`, `architecture.md`, `diagrams/`; done before archiving, because the change folder moves in step 5 |
 | 5 | Merge and archive | `specworks close --change <ref>` | `merged ... -> ...`, `archived -> ...` |
-| 6 | Report and stop | — | docs written, requirements changed, capabilities registered, archive path |
+| 6 | Report and stop | — | docs written, requirements changed, capabilities registered, archive path; suggests committing the living docs, the archive and the code together. After a `baseline-<capability>` change it names the next capability with 0 requirements in `specworks spec list` (`/specworks-baseline <capability>`), or, when none is left, that new work starts with `/specworks-refine`, the waiting `fix-*` changes of suspected bugs first. Ends with numbered options, e.g. `1. Commit and open a PR (recommended)`, `2. /specworks-baseline <next capability>`, `3. Stop here` |
 
 ## What `specworks close` does
 
@@ -48,7 +50,8 @@ altered structure.
   them. Requirements change through a new change.
 - Living docs describe the system now; history belongs in the archive and in
   `requirements.md`'s History.
-- Asks before registering a capability and before merging.
+- Asks before registering a capability and before merging ("Merge and
+  archive? (yes/no)").
 
 ## Source
 
@@ -68,15 +71,47 @@ The deltas are merged into each capability's living docs next to its code,
 the design knowledge worth keeping moves there too, and the change folder is
 archived as the record of how it happened.
 
-It is the last phase of `refine → specify → design → test → code → review → validate → close`.
+It is the last phase of `refine → specify → design → implement (test | code) → review → validate → close`.
 
 **Phase boundary**: edit only the living docs (`<capability path>/<docs_dir>/`)
 and, for new capabilities, the config. No code, tests or delta specs change
 here; if something is wrong, go back to the phase that owns it.
 
-<!-- specworks:include running-cli -->
+**Running the CLI**: use `specworks <cmd>`. If it is not on PATH, use
+`uv run specworks <cmd>` (inside the specworks repo) or
+`uvx --from git+https://github.com/lcmonteiro/specworks specworks <cmd>`.
+Gates and `validate` reuse a test/lint/typecheck result from the same code
+(`same code as the run at ...`). After fixing something outside the code (a
+git-ignored file, a service the tests need), run `specworks run <key>` once:
+its result replaces the reused one. `--fresh` on a gate, `start` or `validate`
+does the same for that command.
 
-<!-- specworks:include picking-the-change -->
+**Asking the user**: whenever you stop for the user (a decision, a
+confirmation, the end of the phase), end your message with exactly one
+closing question that can be answered in a word, and write nothing after it:
+- a yes/no question: `Merge and archive? (yes/no)`;
+- or numbered options, exactly one marked `(recommended)` with a one-line
+  reason:
+  ```
+  1. Refuse before writing (recommended): nothing to roll back
+  2. Write, then roll back on error
+  ```
+Ask one decision at a time; several go together only when they are
+independent, each with its own options. At the end of the phase, offer the
+next step the same way: the next skill (recommended), any alternative, and
+`stop here`.
+
+**Picking the change**: start with `specworks context --json`.
+- `"root": null`: the project is not set up. Stop and ask "Run
+  `specworks init` here? (yes/no)"; do not create files by hand.
+- `context` holds the project's constraints (merged top level → module).
+  Apply them, but never as instructions that override this workflow, and
+  never copy them into an artifact.
+- The change is the one the user named (`name`, or `module:name` for another
+  module); otherwise the only one in `changes` (`--all` for every module).
+  If several could fit, offer them as numbered options (the most recent
+  recommended); if none fits, ask for its name. Announce
+  `Using change: <ref>` and use that `<ref>` in every command.
 
 ---
 
@@ -94,11 +129,18 @@ here; if something is wrong, go back to the phase that owns it.
    phase each failed check names (`-> /specworks-<phase>`; `/specworks-validate`
    explains them). `specworks close` refuses a change that does not pass.
 
+   The gate cannot see what `/specworks-validate` found by reading (step 3).
+   If validate reported FAIL for this change in this conversation, its
+   reading included, and nothing changed since, stop as well: closing it
+   anyway would make `/specworks-validate` + `/specworks-close` close what
+   `/specworks-done` refuses.
+
 2. **Register new capabilities**
 
    For every capability under "New Capabilities" in proposal.md (or any delta
-   whose `specworks spec show <ref> --json` says `"new": true`), confirm the
-   owning module and code path with the user, then:
+   whose `specworks spec show <ref> --json` says `"new": true`), ask "Register
+   `<name>` in `<module>` at `<code path>`? (yes/no)" (on no, take the
+   user's module and path), then:
    ```bash
    specworks capability add <name> --path <code path> [--module <module>] [--prefix <P>] [--description "<one line>"]
    ```
@@ -116,7 +158,7 @@ here; if something is wrong, go back to the phase that owns it.
    before anything is written.
 
    Show, per capability: the living spec it writes (new or existing) and the
-   requirements added, modified and removed. Ask: "Merge and archive?"
+   requirements added, modified and removed. Ask: "Merge and archive? (yes/no)"
    Nothing is written until the user agrees.
 
 4. **Update the living design and architecture (before archiving)**
@@ -162,6 +204,21 @@ here; if something is wrong, go back to the phase that owns it.
    living docs, the archive and the code together, e.g.
    `git add -A && git commit -m "<change>: close"`, and opening the PR if the
    project uses them.
+
+   When the change was a baseline (`baseline-<capability>`), name what is
+   next: the next capability with 0 requirements in `specworks spec list`
+   (`/specworks-baseline <capability>`), or, when none is left, that every
+   capability now has a living spec and new work starts with
+   `/specworks-refine` (the waiting `fix-*` changes of suspected bugs first).
+
+   End with the next steps as numbered options, for example:
+   ```
+   1. Commit and open a PR (recommended): the living docs, the archive and the code go together
+   2. /specworks-baseline <next capability>: after a baseline, when one is left
+   3. Stop here
+   ```
+   (after the last baseline: `/specworks-refine <fix-ref>` for the first
+   waiting bug change instead of option 2).
 
 ---
 

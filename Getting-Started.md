@@ -15,6 +15,10 @@ ARM64), downloads the official D2 release it pins and checks its SHA-256. The
 archive is cached, so reinstalling does not download it again, and every
 machine renders identical SVGs. Set `SPECWORKS_D2` to use another `d2`.
 
+To upgrade, run `uv tool upgrade specworks`, then `specworks update` in each
+project to refresh its installed skills (`specworks context` says `skills out
+of date: run specworks update` when they are behind).
+
 ## Set up a project
 
 In the project's root folder:
@@ -39,7 +43,8 @@ skill   .claude/skills/specworks-build/SKILL.md
 Then, in your agent, run **`/specworks-adopt`**. On a project that already has
 code it finds the test and lint commands from the build files and CI, writes a
 short `context`, and maps the code to **capabilities** with you. See
-[/specworks-adopt](Skills-Adopt).
+[/specworks-adopt](Skills-Adopt). Then `/specworks-baseline` records what each
+capability already does as its living spec ([/specworks-baseline](Skills-Baseline)).
 
 Or do it by hand: fill in `commands` and `context` in `spec.yml`
 ([Configuration: `<dir>.yml`](Reference-Configuration)), then register each capability:
@@ -60,12 +65,15 @@ In the agent, one skill per phase. Each one ends by suggesting the next:
 |---|---|---|
 | `/specworks-refine let users shorten URLs` | explores the problem with you, compares options | `refinement.md` |
 | `/specworks-specify` | writes the proposal, requirements (`REQ-…`) and acceptance criteria (`AC-…`), design notes, tasks; asks you to confirm the requirements | `gate specify` passed |
-| `/specworks-build` | design (API as stubs, agreed with you) → test (failing `@ac` tests) → code (`@req` code, tests green) → review (drift between code, spec and design), in cycles | a clean review |
+| `/specworks-build` | design (API as stubs, agreed with you) → implement, its two halves in parallel: test (failing `@ac` tests) and code (`@req` code, tests green) → review (drift between code, spec and design), in cycles | a clean review |
 | `/specworks-validate` | the final read-only PASS/FAIL report | PASS |
 | `/specworks-close` | merges the requirements into the living spec next to the code, archives the change | phase `done` |
 
+Or `/specworks-done`, which runs `/specworks-validate` and, only on PASS, `/specworks-close`.
+
 You can also run the build phases one by one: `/specworks-design`,
-`/specworks-test`, `/specworks-code`, `/specworks-review`.
+`/specworks-test` and `/specworks-code` (the two halves of implement),
+`/specworks-review`.
 
 > [!TIP]
 > Every skill drives the same CLI you can run yourself. `specworks status

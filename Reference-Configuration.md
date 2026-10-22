@@ -5,7 +5,7 @@ creates `spec.yml` and `spec/`. Every module uses the same name. To rename
 later, rename both the file and the folder. Unknown keys are an error, so a
 typo never passes silently.
 
-[`spec.yml of the tutorial project`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec.yml):
+[`spec.yml of the tutorial project`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec.yml):
 
 <!-- include: examples/shortlink/spec.yml -->
 ```yaml

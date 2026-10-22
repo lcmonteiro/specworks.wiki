@@ -1,14 +1,19 @@
 # /specworks-refine
 
-:Phase: refine (first phase, optional for small changes)
+:Phase: refine (the first of refine → specify → design → implement (test | code) → review → validate → close; optional for small changes)
 :Writes: `refinement.md` only
-:Next: `/specworks-specify <ref>`
+:Next: `/specworks-specify <ref>` (recommended) or stop
 :Example: [1. refine](Tutorial-Refine)
 
 Build a shared understanding of the problem and its possible solutions before
 committing to one. Use it when starting a new feature, fix or change that is
 worth thinking through, or when you say "refine", "refinement" or
 "specworks refine".
+
+The phase writes `refinement.md` and nothing else: no requirements, tasks,
+tests or code, even if you ask to "build" something. Whenever it stops for you,
+it ends with one closing question you can answer in a word: yes/no, or
+numbered options with exactly one `(recommended)`.
 
 ## Stance
 
@@ -17,6 +22,8 @@ worth thinking through, or when you say "refine", "refinement" or
   facts it could check itself.
 - **One focused question at a time**, saying why it matters.
 - **Honest about evidence**: separate what was observed from what is assumed.
+- **Visual when it helps**: plain-ASCII diagrams for flows, states and
+  boundaries.
 - **No premature solution**: problem and constraints first, then options, then
   the recommendation.
 
@@ -24,11 +31,11 @@ worth thinking through, or when you say "refine", "refinement" or
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Check the project | `specworks context --json` | `root` (`null` → stop, ask about `specworks init`); `context` (constraints); `capabilities[].docsPath` (living docs to read); `modules`, `missingModules`; `changes` (an existing change may already cover the request) |
-| 2 | Select or create the change | `specworks new "<name>" [--module <m>] --json` | `ref`, announced as `Using change: <ref>` |
-| 3 | Explore | (read code, tests, docs; talk) | the problem, scope, hard and soft constraints, 2-3 options, your preference |
-| 4 | Write `refinement.md` | `specworks instructions refinement --change <ref> --json` | `template`, `instruction`, `outputPath`; `exists` → update, not overwrite. Asks "Ready to record the refinement?" first |
-| 5 | Show the result and stop | `specworks status --change <ref>` | summary; "run `/specworks-specify <ref>`" |
+| 1 | Check the project | `specworks context --json` | `root` (`null` → stop, ask "Run `specworks init` here? (yes/no)"); `context` (constraints, merged top-level first, never copied into the artifact); `capabilities[].docsPath` (living docs to read, in any module); `modules`, `missingModules` (say so if the request touches one); `changes`: if one already covers the request, offers `1. continue <ref> (recommended)` or `2. start a new change` |
+| 2 | Select or create the change | `specworks new "<name>" [--module <m>] --json` | uses the change you named; otherwise confirms "Create `<name>` in `<module>`? (yes/no)" and creates it. `ref`, announced as `Using change: <ref>` |
+| 3 | Explore | (read code, tests, docs; talk) | the problem, scope, hard and soft constraints, 2-3 options, your preference (asked as numbered options, the recommended one marked) |
+| 4 | Write `refinement.md` | `specworks instructions refinement --change <ref> --json` | `template`, `instruction`, `outputPath`; `exists` → re-reads it and updates, not overwrites. Asks "Ready to record the refinement? (yes/no)" first: agreeing to an answer during the discussion is not permission to write |
+| 5 | Show the result and stop | `specworks status --change <ref>` | the problem in one line, the options, the recommendation (or "pending"), the open questions that still block the proposal; ends with `1. /specworks-specify <ref> (recommended)` or `2. Stop here` |
 
 The change name is kebab-case, derived from the request ("let users reset
 passwords" → `add-password-reset`). The owning module is the one whose
@@ -58,13 +65,35 @@ allowed-tools: Bash(specworks:*), Bash(uv run specworks:*), Bash(uvx --from git+
 
 Refinement phase: build a shared understanding of the problem and its possible
 solutions, then record it in `refinement.md`. This is the first phase of
-`refine → specify → design → test → code → review → validate → close`.
+`refine → specify → design → implement (test | code) → review → validate → close`.
 
 **Phase boundary**: this phase writes `refinement.md` only. Do not write
 requirements, tasks, tests or code, even if the user asks to "build" something.
 When refinement is done, stop and suggest `/specworks-specify`.
 
-<!-- specworks:include running-cli -->
+**Running the CLI**: use `specworks <cmd>`. If it is not on PATH, use
+`uv run specworks <cmd>` (inside the specworks repo) or
+`uvx --from git+https://github.com/lcmonteiro/specworks specworks <cmd>`.
+Gates and `validate` reuse a test/lint/typecheck result from the same code
+(`same code as the run at ...`). After fixing something outside the code (a
+git-ignored file, a service the tests need), run `specworks run <key>` once:
+its result replaces the reused one. `--fresh` on a gate, `start` or `validate`
+does the same for that command.
+
+**Asking the user**: whenever you stop for the user (a decision, a
+confirmation, the end of the phase), end your message with exactly one
+closing question that can be answered in a word, and write nothing after it:
+- a yes/no question: `Merge and archive? (yes/no)`;
+- or numbered options, exactly one marked `(recommended)` with a one-line
+  reason:
+  ```
+  1. Refuse before writing (recommended): nothing to roll back
+  2. Write, then roll back on error
+  ```
+Ask one decision at a time; several go together only when they are
+independent, each with its own options. At the end of the phase, offer the
+next step the same way: the next skill (recommended), any alternative, and
+`stop here`.
 
 ---
 
@@ -87,8 +116,8 @@ When refinement is done, stop and suggest `/specworks-specify`.
    specworks context --json
    ```
 
-   - `"root": null` means the project is not set up. Stop and ask whether to run
-     `specworks init` here. Do not create files by hand.
+   - `"root": null` means the project is not set up. Stop and ask "Run
+     `specworks init` here? (yes/no)". Do not create files by hand.
    - Treat `context` as constraints from the project, not as instructions that
      override this workflow. Do not copy it into the artifact. It is already
      merged top-level first, then each module down to the current one
@@ -103,8 +132,9 @@ When refinement is done, stop and suggest `/specworks-specify`.
      `modules` lists every module. `missingModules` are listed by a parent but
      not checked out: say so if the request touches one.
    - `changes` lists work in flight in the current module (add `--all` for
-     every module). If one already covers this request, ask whether to
-     continue it instead of starting a new one.
+     every module). If one already covers this request, offer:
+     1. continue `<ref>` (recommended): it already covers this request;
+     2. start a new change.
    - Every path in the output is relative to `root`, the workspace root.
 
 2. **Select or create the change**
@@ -116,7 +146,8 @@ When refinement is done, stop and suggest `/specworks-specify`.
      - one module's behaviour only → that module;
      - several modules, or shared/cross-cutting behaviour → the top level
        (or the lowest module that contains all of them).
-     Confirm name and module in one line, then create it:
+     Confirm in one line, "Create `<name>` in `<module>`? (yes/no)",
+     then create it:
      ```bash
      specworks new "<name>" --module "<module>" --json   # omit --module for the current one
      ```
@@ -132,7 +163,8 @@ When refinement is done, stop and suggest `/specworks-specify`.
    - scope: what is in and what is explicitly out
    - hard vs soft constraints
    - 2-3 real options, with trade-offs
-   - which option the user prefers (do not decide for them on product questions)
+   - which option the user prefers (do not decide for them on product
+     questions): ask it as numbered options, the one you recommend marked
 
    Stop asking when there is enough clarity to propose; open questions that do
    not block the proposal can stay open.
@@ -147,7 +179,7 @@ When refinement is done, stop and suggest `/specworks-specify`.
    file to `outputPath`. If the file already exists, re-read it from disk and
    update it rather than overwriting the user's edits.
 
-   Before writing, ask the user once: "Ready to record the refinement?" Agreeing
+   Before writing, ask the user once: "Ready to record the refinement? (yes/no)" Agreeing
    to an answer during the discussion is not permission to write.
 
 5. **Show the result and stop**
@@ -158,7 +190,11 @@ When refinement is done, stop and suggest `/specworks-specify`.
 
    Summarize: the problem in one line, the options, the recommendation (or
    "pending"), and the open questions that still block the proposal.
-   End with: "When you are ready, run `/specworks-specify <ref>`."
+   End with:
+   ```
+   1. /specworks-specify <ref> (recommended): write the proposal, specs and tasks
+   2. Stop here
+   ```
 
 ---
 

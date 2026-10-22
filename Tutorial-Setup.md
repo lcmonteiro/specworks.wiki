@@ -19,10 +19,12 @@ created spec.yml
 ready   spec/changes/
 tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
+skill   .claude/skills/specworks-baseline/SKILL.md
 skill   .claude/skills/specworks-build/SKILL.md
 skill   .claude/skills/specworks-close/SKILL.md
 skill   .claude/skills/specworks-code/SKILL.md
 skill   .claude/skills/specworks-design/SKILL.md
+skill   .claude/skills/specworks-done/SKILL.md
 skill   .claude/skills/specworks-refine/SKILL.md
 skill   .claude/skills/specworks-review/SKILL.md
 skill   .claude/skills/specworks-specify/SKILL.md
@@ -30,13 +32,21 @@ skill   .claude/skills/specworks-test/SKILL.md
 skill   .claude/skills/specworks-validate/SKILL.md
 ```
 
+The twelve skills are one per phase (`refine`, `specify`, `design`, `review`,
+`validate`, `close`), `test` and `code` for the two halves of the implement
+phase, `build` (design → implement → review in cycles), `done` (validate →
+close), and `adopt` and `baseline` for projects that already have code. After
+`uv tool upgrade specworks`, `specworks update` brings a project's installed
+skills up to the new version; `specworks context` says when they are out of
+date ([`specworks update`](CLI-Project#specworks-update)).
+
 ## Configure
 
 `spec.yml` comes with comments explaining every key. Adopt proposes `commands`
 from the build files and CI, and `context` from the README; you confirm them.
 The result for `shortlink`:
 
-[`spec.yml`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec.yml):
+[`spec.yml`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec.yml):
 
 <!-- include: examples/shortlink/spec.yml -->
 ```yaml
@@ -168,7 +178,8 @@ links                        REQ-LINK-  0 req  src/shortlink/docs/spec.md
       "deltaPath": "specs/links/spec.md"
     }
   ],
-  "changes": []
+  "changes": [],
+  "skills": { "state": "current", "files": [] }
 }
 ```
 
@@ -183,6 +194,8 @@ links                        REQ-LINK-  0 req  src/shortlink/docs/spec.md
 > - `capabilities[].docsPath` with `hasSpec: false`: `links` has no living spec
 >   yet, so the first change will ADD its first requirements.
 > - `changes: []`: nothing in flight, so refine creates a new change.
+> - `skills.state: "current"`: the installed skills match this specworks; when
+>   it is not, the skill tells you to run `specworks update`.
 
 The set-up is committed on `main`, and the first change is developed on a
 branch (`git checkout -b add-short-links`): review compares the branch with

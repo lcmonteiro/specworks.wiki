@@ -1,26 +1,45 @@
 # /specworks-build
 
-:Phases: design → test → code → review, in cycles
-:Writes: everything those four phases write
-:Next: `/specworks-validate <ref>`
+:Phases: design → implement (test | code) → review, in cycles (the third to fifth phases)
+:Writes: everything those phases write
+:Next: `/specworks-done <ref>` (recommended), `/specworks-validate <ref>`, or stop
 :Example: [6. review](Tutorial-Review) and [7. The second build cycle](Tutorial-Build-Cycle)
 
-Take a specified change through design → test → code → review in one run,
-then repeat the part of the cycle the review findings need, until the review
-is clean or you stop. Each phase is done **exactly** as its own skill says
-(same steps, gates and questions); this skill only chains them and decides
-where a new cycle starts. Use it when you say "build the change", "run the
-build cycle" or "specworks build".
+Take a specified change through design → implement → review in one run, then
+repeat the steps the review findings need, until the review is clean or you
+stop. Implement has two halves that run in parallel: the **test** half
+([/specworks-test](Skills-Test)) writes the failing tests and the **code** half
+([/specworks-code](Skills-Code)) writes the code, each from the specs and design
+only. Each phase and half is done **exactly** as its own skill says (same
+steps, gates and questions); this skill only chains them and decides what a new
+cycle runs. Use it when you say "build the change", "run the build cycle" or
+"specworks build".
+
+Each phase runs in a fresh subagent (Claude Code: `Agent`) that depends only on
+the project and the change's artifacts on disk. Its prompt is fixed, with only
+the phase, the ref and the skills folder filled in, and it ends with one line:
+`Result: done <result>`, `Result: question <the closing question>` or
+`Result: blocked <what failed and where it goes back to>`. The build is the
+coordinator: it asks you every question the subagents return, writes the
+answers to disk (design.md Interfaces, `commands:` in `spec.yml`, a Decision in
+design.md or review.md) and never does a phase's work itself. Without a
+subagent tool it follows the phase skills itself and still writes the answers
+to disk.
 
 ```mermaid
 flowchart TD
     A["gate specify<br/>status --json<br/>cycle --json"] -->|gate fails| X["stop: /specworks-specify"]
-    A -->|startAt from open findings,<br/>or current phase,<br/>or design| B["Cycle n: run each phase's skill"]
-    B --> D[design] --> T[test] --> C[code] --> R["review<br/>(records open findings,<br/>gate --allow-open)"]
+    A -->|startAt from open findings,<br/>or current phase,<br/>or design| B["Cycle n"]
+    B --> D[design]
+    D --> T["test half<br/>(own git worktree)"]
+    D --> C["code half<br/>(main checkout)"]
+    T --> M["merge the worktree<br/>gate implement"]
+    C --> M
+    M --> R["review<br/>(records open findings,<br/>gate --allow-open)"]
     R --> Y["specworks cycle"]
-    Y -->|no open findings| Z["trace --write<br/>suggest /specworks-validate"]
+    Y -->|no open findings| Z["trace --write<br/>suggest /specworks-done"]
     Y -->|handOver: /specworks-specify| X
-    Y -->|startAt = design / test / code| Q{"ask: start cycle n+1<br/>from startAt?"}
+    Y -->|startAt = design / implement / review| Q{"ask: start cycle n+1<br/>from startAt?"}
     Q -->|yes| B
     Q -->|no| S["stop; findings stay open<br/>in review.md"]
 ```
@@ -29,25 +48,33 @@ flowchart TD
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Where to start | `specworks gate specify`; `specworks status --json`; `specworks cycle --json` | gate fails → stop, `/specworks-specify`. Start at `startAt` when a review left open findings; else at the current phase if it is design, test, code or review; else at design |
-| 2 | Run each phase | the phase skill's own steps (it moves the change with `specworks start`) | one-line result per phase instead of the phase's "Report and stop" |
-| 3 | Review: propose, do not fix | `specworks gate review --allow-open` | findings that need work recorded open with `back to <phase>: ...` |
-| 4 | Ask about a new cycle | `specworks cycle` | none open → done; `handOver: /specworks-specify` → stop; otherwise show the findings and ask "Start cycle n from X?" |
-| 5 | Report and stop | `specworks trace --write` | per cycle: phases, API, tests, code, findings found/resolved/accepted |
+| 1 | Where to start | `specworks gate specify`; `specworks status --json`; `specworks cycle --json` | gate fails → stop, `/specworks-specify`. Start at `startAt` when a review left open findings; at the current phase when it is design or review; in implement, the halves whose tasks are still open (`status` shows `halves`, e.g. `test 3/3, code 1/4`), then review; else at design. Announces the plan, e.g. `Cycle 1: design → implement (test \| code) → review` |
+| 2 | Run each step | the phase skill's own steps, in a subagent (it moves the change with `specworks start`) | one-line `Result: done` per step instead of the phase's "Report and stop"; `question` is asked to you and rerun in a fresh subagent; `blocked` stops the build |
+| 2b | Implement: both halves in parallel | `git merge <branch>`; `specworks gate implement` | after design's work is committed, the test half in a subagent with its own git worktree (holding only design's stubs) and the code half in the main checkout, at the same time. Then the worktree's branch is merged: in `tasks.md` every tick is kept, `traceability.md` is regenerated with `specworks trace --write`, any other conflict stops the build. `gate implement` must pass except for the suite (the tests meet the code in review). A question from one half does not stop the other. With one half in the cycle it runs alone; with no worktree (no isolation, or not a git repository) the test half runs first, then the code half, in the main checkout |
+| 3 | Review: propose, do not fix | `specworks gate review --allow-open` | every finding that needs work is recorded open with `Proposal: back to <step>: ...` and returned in one question; you decide each, turned into its `**Decision**:` line (spec findings get `back to specify:`); then a fresh review subagent ticks the earlier findings now done and gates the file. Open findings, and a failing suite while one is open, are only warnings; every other check must pass |
+| 4 | Ask about a new cycle | `specworks cycle` | none open → done; `handOver: /specworks-specify` → stop, offering `/specworks-specify` (recommended) or stop; otherwise lists the findings with their step and asks "Start cycle n: <phases>? (yes/no)" |
+| 5 | Report and stop | `specworks trace --write` | per cycle: steps run, API, tests, code, worktree merge, findings found/resolved/accepted. Says "The build is complete." and ends with `1. /specworks-done <ref> (recommended)`, `2. /specworks-validate <ref>` or `3. Stop here` |
+
+From cycle 2 on, each step works only on the open findings of review.md that
+belong to it (`specworks cycle --json` lists each with its step in `phase`),
+plus what later steps need to follow them (a new API needs its tests and code).
+A finding routed to `implement` belongs to both halves; one marked
+`done in <step>:` has that step's part done already.
 
 ## How the next cycle is chosen
 
-| Open findings | Next cycle |
-|---|---|
-| `code-gap`, `tag`, `quality` | code → review |
-| `test-gap` | test → code → review |
-| `design-gap` | design → test → code → review |
-| `spec-gap` | stop; `/specworks-specify`, then `/specworks-build` resumes at design |
+| Open findings | `startAt` | Cycle runs |
+|---|---|---|
+| `code-gap`, `tag`, `quality` | `implement` | code half → review |
+| `test-gap` | `implement` | test half → review |
+| both kinds, or `back to implement:` | `implement` | test and code halves in parallel → review |
+| `design-gap` | `design` | design → both halves → review |
+| `spec-gap` | (none) | stop; `/specworks-specify`, then `/specworks-build` resumes at design |
 
-The earliest phase any finding needs wins. A `back to <phase>:` in a
-Decision overrides the type; a `done in <phase>:` line moves the finding to the
-phase after that one. From cycle 2 on, each phase works only on its findings
-(and what later phases need to follow them).
+The earliest step any finding needs wins. A `back to <step>:` in a Decision
+overrides the type; a `done in <step>:` line moves the finding to the step
+after that one (specify → design, design → implement, implement, test or code
+→ review).
 
 After the third cycle the skill says how many cycles ran and what keeps
 coming back: repeated findings usually mean the spec or design needs a
@@ -55,9 +82,17 @@ decision, not another cycle.
 
 ## Guardrails
 
-- Every phase follows its own skill; no gate or decision is skipped.
-- A new cycle starts only after you say yes, and only from the phase the
+- Every phase follows its own skill, in its own subagent: same steps, same
+  gates, same questions to you, asked by the build. No gate or decision is
+  skipped.
+- A subagent's prompt is the fixed text with the phase, ref and skills folder
+  filled in: nothing from the conversation.
+- The build writes only your answers, in the place the question is about,
+  never a phase's own work.
+- A new cycle starts only after you say yes, and only from the step the
   findings need.
+- The two halves stay independent: the code half never gets the test half's
+  tests, and a half never works on the other's tasks.
 - Spec problems are never fixed inside the build.
 - No weakened tests, skipped gates or findings marked resolved to finish a cycle.
 
@@ -70,32 +105,117 @@ decision, not another cycle.
 ````markdown
 ---
 name: specworks-build
-description: Build a specified change end to end in cycles of design → test → code → review, running each phase's own skill in order; after each review with findings, ask whether to start a new cycle and start it from the earliest phase the findings need (code findings → code, review; test findings → test, code, review; design/API findings → design, test, code, review). Use when a specworks change has been specified and the user wants to build it in one go, or says "build the change", "run the build cycle", "design test code review" or "specworks build".
-allowed-tools: Bash(specworks:*), Bash(uv run specworks:*), Bash(uvx --from git+https://github.com/lcmonteiro/specworks specworks:*), Bash(git diff:*), Bash(git log:*), Bash(git status:*), Read, Grep, Glob, Write, Edit
+description: Build a specified change end to end in cycles of design → implement → review, running each phase's own skill, with implement's test and code halves in parallel (the test half in its own git worktree); after each review with findings, ask whether to start a new cycle that runs only the steps the findings need (code findings → code half, review; test findings → test half, review; both, or back to implement → both halves, review; design/API findings → design, both halves, review). Use when a specworks change has been specified and the user wants to build it in one go, or says "build the change", "run the build cycle", "design test code review" or "specworks build".
+allowed-tools: Bash(specworks:*), Bash(uv run specworks:*), Bash(uvx --from git+https://github.com/lcmonteiro/specworks specworks:*), Bash(git diff:*), Bash(git log:*), Bash(git status:*), Read, Grep, Glob, Write, Edit, Agent
 ---
 
-Build: take a specified change through **design → test → code → review** in
-one run, then repeat the part of that cycle the review findings need until
-the review is clean (or the user stops). Each phase is done exactly as its
-own skill says; this skill only chains them and decides where a new cycle
-starts.
+Build: take a specified change through **design → implement → review** in
+one run, then repeat the steps the review findings need until the review is
+clean (or the user stops). Implement has two halves that run in parallel:
+the **test** half writes the failing tests, the **code** half writes the
+code, each from the specs and design only. Each phase and half is done
+exactly as its own skill says; this skill only chains them and decides what
+a new cycle runs.
 
-It covers phases three to six of `refine → specify → design → test → code → review → validate → close`.
+It covers phases three to five of `refine → specify → design → implement (test | code) → review → validate → close`.
 
-**Phase skills**: `specworks-design`, `specworks-test`, `specworks-code` and
-`specworks-review`, installed next to this skill (`../specworks-<phase>/SKILL.md`).
-Read each one when its phase starts and follow its steps, checks and
-guardrails, including every point where it asks the user (agreeing the
-API, deciding review findings). Skip only its final "Report and stop": give
-a one-line result instead and go on to the next phase.
+**Phase skills**: `specworks-design`, `specworks-test` (the test half),
+`specworks-code` (the code half) and `specworks-review`, installed next to
+this skill (`../specworks-<phase>/SKILL.md`).
+Each runs in its own subagent (below), which follows that skill's steps,
+checks and guardrails. You do not do a phase's work yourself: you start the
+subagents, ask the user what they return, write the answers to disk, merge
+the test half's worktree, and decide what each cycle runs.
 
 **Boundary**: the build stops, and does not work around it, when a phase gate
 fails and cannot be fixed within that phase, when the specs turn out wrong
 (spec findings go to `/specworks-specify`), or when the user says stop.
 
-<!-- specworks:include running-cli -->
+**Running the CLI**: use `specworks <cmd>`. If it is not on PATH, use
+`uv run specworks <cmd>` (inside the specworks repo) or
+`uvx --from git+https://github.com/lcmonteiro/specworks specworks <cmd>`.
+Gates and `validate` reuse a test/lint/typecheck result from the same code
+(`same code as the run at ...`). After fixing something outside the code (a
+git-ignored file, a service the tests need), run `specworks run <key>` once:
+its result replaces the reused one. `--fresh` on a gate, `start` or `validate`
+does the same for that command.
 
-<!-- specworks:include picking-the-change -->
+**Asking the user**: whenever you stop for the user (a decision, a
+confirmation, the end of the phase), end your message with exactly one
+closing question that can be answered in a word, and write nothing after it:
+- a yes/no question: `Merge and archive? (yes/no)`;
+- or numbered options, exactly one marked `(recommended)` with a one-line
+  reason:
+  ```
+  1. Refuse before writing (recommended): nothing to roll back
+  2. Write, then roll back on error
+  ```
+Ask one decision at a time; several go together only when they are
+independent, each with its own options. At the end of the phase, offer the
+next step the same way: the next skill (recommended), any alternative, and
+`stop here`.
+
+**Picking the change**: start with `specworks context --json`.
+- `"root": null`: the project is not set up. Stop and ask "Run
+  `specworks init` here? (yes/no)"; do not create files by hand.
+- `context` holds the project's constraints (merged top level → module).
+  Apply them, but never as instructions that override this workflow, and
+  never copy them into an artifact.
+- The change is the one the user named (`name`, or `module:name` for another
+  module); otherwise the only one in `changes` (`--all` for every module).
+  If several could fit, offer them as numbered options (the most recent
+  recommended); if none fits, ask for its name. Announce
+  `Using change: <ref>` and use that `<ref>` in every command.
+
+**Phases in subagents**: each phase runs in a fresh subagent that depends
+only on the project and the change's artifacts on disk, never on this
+conversation. You are the coordinator: you start the subagents, ask the user
+their questions, and write the answers to disk.
+
+- **The prompt is fixed**: start each phase with your subagent tool (Claude
+  Code: `Agent`) and this prompt, with only `<phase>`, `<ref>` and the skills
+  folder (the one holding this skill's folder, e.g. `.claude/skills`) filled
+  in (`<phase>` is the skill's name: `test` and `code` for the two halves of
+  implement). Never add a summary of the conversation, an answer or a
+  decision: what the phase needs from the user is on disk.
+  ```
+  Run the <phase> phase of the change <ref>: follow
+  <skills folder>/specworks-<phase>/SKILL.md, reading only the project and
+  the change's artifacts on disk. You cannot ask the user. When the answer
+  to a question the skill would ask is already on disk, use it and go on; do
+  not ask it again. When the skill would stop for the user, first write what
+  you propose into your own artifact, then stop and return the question.
+  Skip the skill's "Report and stop". End your last message with exactly
+  one line:
+  Result: done <one-line result; the gate passed>
+  Result: question <the closing question as the skill asks it, options included>
+  Result: blocked <what failed, and the phase or skill it goes back to>
+  ```
+- **On `Result: done`**: report its line and start the next phase.
+- **On `Result: question`**: ask the user the question as it is. Write the
+  answer where the next run of the phase reads it, then start a fresh
+  subagent for the same phase with the same prompt:
+
+  | Question | Where the answer goes |
+  |---|---|
+  | design: the API | design.md `## Interfaces`: the subagent writes it with a line `Proposed: waiting for the user's agreement`; replace that line with `Agreed with the user` (and the user's changes) |
+  | test, code: the test command | `spec.yml` `commands:` (`test: <command>`) |
+  | code: an unclear task, an existing test against the spec, new work | the Decision in design.md, or a new task in tasks.md |
+  | review: each finding | the finding's `**Decision**:` line in review.md |
+
+  Write only the answer, in the place the question is about. Never do the
+  phase's own work.
+- **On `Result: blocked`**: stop and report where and why, as for a gate
+  that cannot be fixed.
+- **No subagent tool**: follow the phase skill yourself in this
+  conversation, and still write every answer to disk as above.
+
+**In a build**, add this fixed line to every phase's prompt:
+```
+This phase runs inside /specworks-build: also follow step 2 (open review
+findings from an earlier cycle) and, in review, step 3 (propose, do not fix)
+of <skills folder>/specworks-build/SKILL.md.
+```
 
 ---
 
@@ -112,52 +232,94 @@ fails and cannot be fixed within that phase, when the specs turn out wrong
 
    - If `gate specify` fails, stop and suggest `/specworks-specify <ref>`.
    - Start point:
-     - a previous review left open findings (`cycle` returns `startAt`):
-       resume with that cycle (step 4);
-     - the change is already in `design`, `test`, `code` or `review`: resume
-       at that phase;
+     - a previous review left open findings (`cycle` returns `startAt` and
+       the steps in `phases`): resume with that cycle (step 4);
+     - the change is already in `design` or `review`: resume at that phase;
+     - the change is in `implement`: run the halves whose tasks are still
+       open (`status` shows `halves`, e.g. `test 3/3, code 1/4`), then
+       review;
      - otherwise start at `design`.
-   - Say the plan, e.g. `Cycle 1: design → test → code → review`.
+   - Say the plan, e.g. `Cycle 1: design → implement (test | code) → review`.
 
-2. **Run the cycle's phases in order**
+2. **Run the cycle's steps in order**
 
-   For each phase of the cycle, announce `Cycle <n> · <phase>`, then follow
-   that phase's skill (it moves the change with `specworks start`, does the
-   work, and runs its gate). After its gate passes, report one line (what was
-   decided or changed, gate passed) and continue with the next phase.
+   For each step of the cycle (`design`, then the halves, then `review`),
+   announce `Cycle <n> · <step>` and start its subagent (above), with
+   `<phase>` set to the step: `test` and `code` for the two halves. The skill
+   moves the change with `specworks start`, does the work and runs its gate.
+   On `Result: done`, report its line and go on; on `Result: question`, ask,
+   write the answer to disk and start a fresh subagent for the same step; on
+   `Result: blocked`, stop and report where and why.
 
-   From the second cycle on, each phase works on the **open findings in
+   **Implement: the two halves in parallel.** When the cycle has both
+   halves, start them together, after design's work is committed (the
+   worktree starts from HEAD, so it must hold design's stubs):
+   - the **test** half in a subagent with its own git worktree (Claude Code:
+     `Agent` with `isolation: "worktree"`); add to its prompt nothing but the
+     fixed text. When it is done, its changes are on the worktree's branch:
+     commit them there if the subagent did not;
+   - the **code** half in a subagent in the main checkout, at the same time.
+
+   Wait for both. Then merge the worktree's branch into the main checkout
+   (`git merge <branch>`). On a conflict in `tasks.md`, keep every tick: a
+   task is `- [x]` when either side ticked it. On a conflict in
+   `traceability.md`, take either side and regenerate it with `specworks
+   trace --change "<ref>" --write`. Any other conflict means a half worked
+   outside its own files: stop and report it. After the merge, run
+   `specworks gate implement --change "<ref>"`; its suite may fail (the
+   tests meet the code in review), every other check must pass.
+
+   A question from one half does not stop the other: let it finish, ask the
+   question, write the answer to disk and rerun only the half that asked.
+   With only one half in the cycle, run it alone in the main checkout.
+   **No worktree** (no subagent tool with isolation, or not a git
+   repository): run the test half first, then the code half, both in the
+   main checkout; the code half still does not read the test half's tests.
+
+   From the second cycle on, each step works on the **open findings in
    review.md** that belong to it (`specworks cycle --change "<ref>" --json`
-   lists each finding with its phase): carry out the agreed proposal in the
-   finding's Decision, plus whatever the later phases need to follow it (a
-   new API needs its tests and code). A finding marked `done in <phase>:` has
-   that phase's part done already (e.g. the spec change from specify): carry
-   out what it means for this phase. Do not redo untouched work.
+   lists each finding with its step in `phase`): carry out the agreed
+   proposal in the finding's Decision, plus whatever the later steps need to
+   follow it (a new API needs its tests and code). A finding routed to
+   `implement` belongs to both halves. A finding marked `done in <step>:`
+   has that step's part done already (e.g. the spec change from specify):
+   carry out what it means for this step. Do not redo untouched work.
 
-   If a gate fails, fix it inside the phase as its skill says. If it cannot
-   be fixed there (the specs are wrong, the user must decide something
-   outside the build), stop and report where and why.
+   If a gate fails, the phase fixes it as its skill says. If it cannot be
+   fixed there (the specs are wrong, the user must decide something outside
+   the build), the subagent returns `Result: blocked`: stop and report where
+   and why.
 
 3. **Review: propose, do not fix**
 
-   Run `specworks-review` as written, with one difference: in a build, every
-   finding that needs work is recorded **open** with its agreed proposal and
-   the phase that will carry it out, instead of being fixed inside review:
+   The review subagent runs `specworks-review` as written, with one
+   difference: in a build, every finding that needs work is recorded
+   **open** with the phase that will carry it out, instead of being fixed
+   inside review. It decides nothing with the user itself:
 
-   ```markdown
-   - [ ] R2 **design-gap** `reset()` returns None; callers need the token (REQ-AUTH-003)
-     - **Decision**: back to design: return `ResetToken` from `ResetService.request_reset`
-   ```
+   - **First run**: it writes review.md with every finding open and the
+     change it proposes, then returns them all in one `Result: question`
+     (small, obvious ones grouped into one yes/no question, as review does):
+     ```markdown
+     - [ ] R2 **design-gap** `reset()` returns None; callers need the token (REQ-AUTH-003)
+       - **Proposal**: back to design: return `ResetToken` from `ResetService.request_reset`
+     ```
+   - **You** ask the user about each finding, one at a time, and turn each
+     answer into the finding's `**Decision**:` line in review.md: the
+     proposal as agreed (`back to <step>: ...`, where a step is specify,
+     design, implement, test or code), the user's other choice,
+     or `accepted: <reason>` with the box ticked. Spec findings
+     (`spec-gap`) get `back to specify: ...`.
+   - **Then** a fresh review subagent reads the decided review.md, ticks
+     the findings from an earlier cycle that are now done (`- [x]`, with
+     what was done), finishes the file and gates it.
 
-   Findings from an earlier cycle that are now done are ticked (`- [x]`)
-   with what was done. Findings the user accepts as they are get
-   `accepted: <reason>` and are ticked. Spec findings (`spec-gap`) are
-   recorded open with `back to specify: ...`.
-
-   Gate it with `specworks gate review --change "<ref>" --allow-open`: open
-   findings do not fail it here (step 4 turns them into the next cycle), but
-   every other check (tests pass, untagged files accounted for, tags, a known
-   type or `back to <phase>:` on every open finding) must.
+   The gate is `specworks gate review --change "<ref>" --allow-open`: open
+   findings do not fail it here (step 4 turns them into the next cycle), nor
+   does a failing suite while a finding is open (the findings carry it), but
+   every other check (a test for every criterion, untagged files accounted
+   for, tags, a known type or `back to <step>:` on every open finding)
+   must.
 
 4. **After the review: ask about a new cycle**
 
@@ -167,32 +329,36 @@ fails and cannot be fixed within that phase, when the specs turn out wrong
 
    - **No open findings**: the build is done (go to step 5).
    - **A spec finding** (`handOver` is `/specworks-specify`): stop the build.
-     Explain which requirement is missing or wrong, and suggest
-     `/specworks-specify <ref>` to fix the specs, then `/specworks-build <ref>`
-     to continue. Specify marks each finding it carried out `done in specify:
+     Explain which requirement is missing or wrong, and offer:
+     ```
+     1. /specworks-specify <ref> (recommended): fix the specs; /specworks-build <ref> then continues
+     2. Stop here
+     ```
+     Specify marks each finding it carried out `done in specify:
      ...`, so `cycle` then starts at design and the build resumes there.
-   - **Otherwise** show the open findings and where each one is resolved,
+   - **Otherwise** show the open findings and the step each one needs,
      then ask:
 
      ```
-     Review found 3 open findings:
+     Review found 2 open findings:
        R1 code-gap    lockout counter not reset on success   -> code
-       R2 design-gap  reset() should return the token        -> design
        R3 test-gap    AC-AUTH-003.2 only checks the status   -> test
-     Start cycle 2 from design: design → test → code → review?
+     Start cycle 2: implement (test | code) → review? (yes/no)
      ```
 
-     - **Yes**: go back to step 2 with the next cycle number, starting at
-       `startAt`; that phase's skill moves the change back with
-       `specworks start <startAt>`.
+     - **Yes**: go back to step 2 with the next cycle number and the steps
+       in `phases`; the first step's subagent moves the change back with
+       `specworks start <startAt>` (`design`, `implement` or `review`).
      - **No**: stop. The findings stay open in review.md; the user can run a
        single phase skill, or `/specworks-build <ref>` later to resume.
 
-   The cycle starts at the earliest phase any finding needs: code findings
-   (`code-gap`, `tag`, `quality`) → code, review; test findings → test, code,
-   review; design/API findings → design, test, code, review. A
-   `back to <phase>: ...` in a finding's Decision overrides its type, and a
-   `done in <phase>: ...` line moves it on to the phase after that one.
+   The cycle runs only the steps the findings need (`phases`): code findings
+   (`code-gap`, `tag`, `quality`) → code, review; test findings (`test-gap`)
+   → test, review; both kinds, or `back to implement:` → test and code in
+   parallel, review; design/API findings → design, test and code in
+   parallel, review. A `back to <step>: ...` in a finding's Decision
+   overrides its type, and a `done in <step>: ...` line moves it on to the
+   next step (design → implement; implement, test or code → review).
 
    After the third cycle, say how many cycles have run and what keeps coming
    back before asking again: repeated findings usually mean the spec or the
@@ -200,25 +366,36 @@ fails and cannot be fixed within that phase, when the specs turn out wrong
 
 5. **Report and stop**
 
-   Summarize per cycle: the phases run, the API agreed or changed, tests
-   added, the code written, and the findings (found, resolved, accepted).
-   Run `specworks trace --change "<ref>" --write`. End with: "The build is
-   complete. When you are ready, run `/specworks-validate <ref>` for the final
-   check before closing."
+   Summarize per cycle: the steps run, the API agreed or changed, tests
+   added, the code written, the worktree merge (and any conflict resolved),
+   and the findings (found, resolved, accepted).
+   Run `specworks trace --change "<ref>" --write`. Say "The build is
+   complete." and end with:
+   ```
+   1. /specworks-done <ref> (recommended): validate, then close
+   2. /specworks-validate <ref>: the final check alone
+   3. Stop here
+   ```
 
 ---
 
 ## Guardrails
 
-- Every phase follows its own skill: same steps, same gates, same questions to
-  the user. The build never skips a gate or a decision to keep going.
-- A new cycle only starts after the user says yes, and only from the phase the
-  open findings need.
+- Every phase follows its own skill, in its own subagent: same steps, same
+  gates, same questions to the user, asked by you. The build never skips a
+  gate or a decision to keep going.
+- A subagent's prompt is the fixed text above with the phase, the ref and
+  the skills folder filled in: nothing from this conversation. What it needs
+  from the user, it reads from disk.
+- You write only the user's answers, in the place the question is about;
+  never a phase's own work.
+- A new cycle only starts after the user says yes, and runs only the steps
+  the open findings need.
+- The two halves stay independent: the code half never gets the test half's
+  tests, and a half never works on the other's tasks.
 - Spec problems are not fixed inside the build: hand over to
   `/specworks-specify`.
 - Do not weaken tests, skip gates or mark findings resolved to finish a cycle.
-- Re-read specs, design.md, tasks and review.md from disk at the start of
-  every phase.
 ````
 
 </details>

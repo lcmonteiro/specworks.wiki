@@ -1,12 +1,18 @@
-# 4. test
+# 4. test (implement, first half)
 
 **Skill**: [/specworks-test](Skills-Test). **Writes**: tests tagged `@ac`.
 **Boundary**: no behaviour, no new interfaces (a missing one sends you back to
 `/specworks-design`); never weaken, skip or mark a test as expected to fail.
 
+`test` and `code` are the two halves of the **implement** phase. The test half
+works from the specs and the API agreed in design, never from the code, so the
+two halves are independent and can run in parallel (`/specworks-build` runs them
+that way, the test half in its own git worktree). This tutorial narrates them
+one after the other: test first, then [code](Tutorial-Code).
+
 | Step | Command | Output used for |
 |---|---|---|
-| 1. Start | `specworks start test --change <ref>` | gate design must pass |
+| 1. Start | `specworks start implement --change <ref>` | gate design must pass |
 | 2. Load | `specworks task list --pending`; `specworks trace --json` | the tests that already cover MODIFIED or REMOVED criteria |
 | 3. API covers every criterion? | (read design.md Interfaces) | otherwise back to design |
 | 4. Write tests | one or more per criterion, tagged `@ac` | — |
@@ -14,7 +20,7 @@
 | 6. Gate and trace | `specworks task done`; `specworks gate test`; `specworks trace --write` | must pass |
 
 ```console
-$ specworks start test --change add-short-links
+$ specworks start implement --change add-short-links
 gate design:
 [ok  ] specs and tasks are valid (specworks check)
 [ok  ] specworks check has no warnings
@@ -23,7 +29,7 @@ gate design:
 [ok  ] every file named under Interfaces exists
 [ok  ] the existing tests still pass with the stubs (commands.test)
          $ python -m pytest -q -p no:cacheprovider -o pythonpath=src tests  (in ., exit 0, same code as the run at 2026-10-17 19:56:14)
-add-short-links: phase design → test
+add-short-links: phase design → implement
 ```
 
 ## A first attempt, and what the gate says
@@ -36,6 +42,9 @@ $ specworks gate test --change add-short-links
 [ok  ] specs and tasks are valid (specworks check)
 [ok  ] specworks check has no warnings
 [ok  ] the specs are the ones agreed when specify passed
+[FAIL] every [test] task is done (specworks task list --pending)
+         1.2 [test] Write failing tests for AC-LINK-001.1, AC-LINK-001.2 tagged `@ac`; verify they fail on the stub
+         2.2 [test] Write failing tests for AC-LINK-002.1, AC-LINK-002.2 tagged `@ac`; verify they fail on the stub
 [FAIL] every acceptance criterion has a test (@ac tag)
          AC-LINK-001.3
          AC-LINK-002.2
@@ -49,7 +58,9 @@ gate test: NOT passed
 > [!TIP]
 > **How the output feeds the skill**
 >
-> The details are the exact to-do list. `AC-LINK-001.3` has no test at all.
+> The details are the exact to-do list. The first check lists the `[test]`
+> tasks still open (the gate only looks at the test half; the `[code]` tasks
+> wait for the code half). `AC-LINK-001.3` has no test at all.
 > `AC-LINK-002.2` has one, but its tag is misspelled, so it does not count; the
 > second check points at the line and suggests the right prefix. The skill
 > writes the missing test, fixes the tag, and runs the gate again.
@@ -151,6 +162,7 @@ $ specworks gate test --change add-short-links
 [ok  ] specs and tasks are valid (specworks check)
 [ok  ] specworks check has no warnings
 [ok  ] the specs are the ones agreed when specify passed
+[ok  ] every [test] task is done (specworks task list --pending)
 [ok  ] every acceptance criterion has a test (@ac tag)
 [ok  ] no tag refers to an unknown requirement or criterion
 [ok  ] @ac tags are in test files (configure test_globs if your tests live elsewhere)
@@ -174,6 +186,16 @@ gate test: passed
 }
 ```
 
+`specworks status` shows the two halves side by side, `test 2/2, code 0/2`.
+
 The skill reports one row per criterion (test, and why it fails), says the
-suite is red on purpose until the code phase, and stops: "run
-`/specworks-code add-short-links`".
+suite is red on purpose until the code half is done, and ends with one closing
+question:
+
+```text
+1. /specworks-code add-short-links (recommended): the code half, from the specs and design
+2. /specworks-review add-short-links: the code half is already done; the tests meet the code
+3. Stop here
+```
+
+The tutorial takes option 1.

@@ -1,29 +1,31 @@
 # /specworks-specify
 
-:Phase: specify
+:Phase: specify (the second phase)
 :Writes: `proposal.md`, `specs/[<module>/]<capability>/spec.md`, `design.md` (when needed), `tasks.md`, `traceability.md`, all in the change folder
-:Next: `/specworks-design <ref>`
+:Next: `/specworks-build <ref>` (recommended), `/specworks-design <ref>` for one phase at a time, or stop
 :Example: [2. specify](Tutorial-Specify)
 
 Decide **what** will change and **how it will be checked**, before any test or
 code is written. Use it to plan a change, write requirements or acceptance
 criteria, or when you say "specify", "spec this" or "write the proposal".
+Planning only: it writes inside the change folder and nothing else, even if the
+request says "build" or "fix". It stops with "The plan is ready for review."
 
 ## Steps
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Pick the change, enter the phase | `specworks context --json`; `specworks new ... --json` when none fits; `specworks phase specify --change <ref>` | the change `ref` |
-| 2 | Load what exists | `specworks status --change <ref> --json` | `artifacts[].status`: every `done` artifact is re-read from disk, `refinement.md` first (its recommendation and open questions drive the proposal) |
+| 1 | Pick the change, enter the phase | `specworks context --json`; `specworks new ... --json` when none fits; `specworks phase specify --change <ref>` | `root: null` → asks "Run `specworks init` here? (yes/no)". The change you named, else the only one in `changes` (several: numbered options, the most recent recommended); none fits → creates one as [/specworks-refine](Skills-Refine) does (refinement is optional for small changes). Announces `Using change: <ref>` |
+| 2 | Load what exists | `specworks status --change <ref> --json` | `artifacts[].status`: every `done` artifact is re-read from disk, `refinement.md` first (its recommendation and open questions drive the proposal); an existing planning artifact is continued, not overwritten. Anything that would change scope, behaviour, compatibility or criteria is asked with options and a recommendation; small details are decided and recorded as assumptions in the proposal |
 | 2b | Back from review? | `specworks cycle --change <ref> --json` | `open[]` with `"phase": "specify"`: the agreed proposals to carry out, and nothing more |
 | 2c | Related capabilities | `specworks spec show <ref> --json`, `specworks spec list --json` | existing requirements; reuse an existing capability instead of a near-duplicate |
-| 3 | Proposal | `specworks instructions proposal --change <ref> --json` | `template`, `instruction`, `outputPath`. The Capabilities section is the contract for step 4 |
-| 4 | Delta specs | `specworks instructions specs --change <ref> --json`, then `specworks check --change <ref>` | per capability `deltaPath`, `prefix`, `nextId`; then every `error` of `check` to fix (`tasks.md is not written yet` is expected) |
-| 5 | **Pause**: confirm | (a table: capability, requirement, criterion) | your corrections; `check` again; continue only on your confirmation |
-| 6 | Design (when needed) | `specworks instructions design --change <ref> --json`; `specworks diagrams --change <ref>` | whether a design applies; D2 errors to fix |
-| 7 | Tasks | `specworks instructions tasks --change <ref> --json` | the rules: grouped, `N.M`, IDs, verification, stubs → tests → code in each group |
-| 8 | Validate, trace, gate | `specworks check`; `specworks trace --write`; `specworks gate specify` | errors to fix, warnings to fix or explain; the gate must pass |
-| 9 | Report and stop | `specworks status --change <ref>` | summary; "run `/specworks-design <ref>`" |
+| 3 | Proposal | `specworks instructions proposal --change <ref> --json` | `template`, `instruction`, `outputPath`. The Capabilities section is the contract for step 4; a new capability names its owning module and code path |
+| 4 | Delta specs | `specworks instructions specs --change <ref> --json`, then `specworks check --change <ref>` | per capability `deltaPath`, `prefix`, `nextId` (also `specworks spec show` for a new capability); then every `error` of `check` to fix (`tasks.md is not written yet` is expected) |
+| 5 | **Pause**: confirm | (a table: capability, requirement, criterion, plus assumptions) | asks "Are these the right requirements and acceptance criteria? (yes/no)" and **stops**; your corrections, `check` again; continues only on your confirmation, never on earlier answers |
+| 6 | Design (when needed) | `specworks instructions design --change <ref> --json`; `specworks diagrams --change <ref>` | whether a design applies (else skipped, with one line why); when written, it names the interfaces the test half will target and resolves open questions that would change the tasks. D2 errors to fix; if d2 cannot run, keeps the `.d2` files and passes the error on |
+| 7 | Tasks | `specworks instructions tasks --change <ref> --json` | the rules: grouped, `N.M`, IDs, verification, failing tests (`@ac`) before implementation (`@req`) in each group, every criterion covered; each implement task marked `[test]` or `[code]` for the half that does it (`check` warns when a half has none) |
+| 8 | Validate, trace, gate | `specworks check`; `specworks trace --write`; `specworks gate specify` | errors to fix, warnings to fix or explain; test and code columns of the trace are empty at this phase; the gate must pass, it is what `/specworks-design` and `/specworks-build` check first |
+| 9 | Report and stop | `specworks status --change <ref>` | change and location, each artifact in one line, requirements and criteria per capability, assumptions, review findings marked `done in specify`. Ends with `1. /specworks-build <ref> (recommended)`, `2. /specworks-design <ref>` or `3. Stop here` |
 
 ## Delta spec rules
 
@@ -50,12 +52,13 @@ carries out exactly that proposal, then adds under the finding in
 ```
 
 and leaves its box open. `specworks cycle` then starts the next build cycle at
-design ([Review findings and build cycles](Reference-Findings)).
+design ([Review findings and build cycles](Reference-Findings)), instead of
+handing the change back to specify.
 
 ## Guardrails
 
 - Planning only: nothing outside the change folder. A request to implement
-  does not carry over.
+  does not carry over; it waits for `/specworks-design` or `/specworks-build`.
 - IDs, prefixes and delta paths come from the CLI; an existing ID is never
   renumbered or reused.
 - Never moves past step 5 without your confirmation.
@@ -85,15 +88,48 @@ test or code is written. It produces, inside the change folder:
 - `tasks.md`: ordered checklist, every task naming the IDs it serves
 - `traceability.md`: generated matrix REQ → AC → tasks (→ tests → code later)
 
-It is the second phase of `refine → specify → design → test → code → review → validate → close`.
+It is the second phase of `refine → specify → design → implement (test | code) → review → validate → close`.
 
 **Phase boundary**: planning only. Do not write tests or code and do not edit
 files outside the change folder, even if the request says "build" or "fix".
-When the artifacts are done, stop and suggest `/specworks-design`.
+When the artifacts are done, stop and offer `/specworks-build` (or
+`/specworks-design` for one phase at a time).
 
-<!-- specworks:include running-cli -->
+**Running the CLI**: use `specworks <cmd>`. If it is not on PATH, use
+`uv run specworks <cmd>` (inside the specworks repo) or
+`uvx --from git+https://github.com/lcmonteiro/specworks specworks <cmd>`.
+Gates and `validate` reuse a test/lint/typecheck result from the same code
+(`same code as the run at ...`). After fixing something outside the code (a
+git-ignored file, a service the tests need), run `specworks run <key>` once:
+its result replaces the reused one. `--fresh` on a gate, `start` or `validate`
+does the same for that command.
 
-<!-- specworks:include picking-the-change -->
+**Asking the user**: whenever you stop for the user (a decision, a
+confirmation, the end of the phase), end your message with exactly one
+closing question that can be answered in a word, and write nothing after it:
+- a yes/no question: `Merge and archive? (yes/no)`;
+- or numbered options, exactly one marked `(recommended)` with a one-line
+  reason:
+  ```
+  1. Refuse before writing (recommended): nothing to roll back
+  2. Write, then roll back on error
+  ```
+Ask one decision at a time; several go together only when they are
+independent, each with its own options. At the end of the phase, offer the
+next step the same way: the next skill (recommended), any alternative, and
+`stop here`.
+
+**Picking the change**: start with `specworks context --json`.
+- `"root": null`: the project is not set up. Stop and ask "Run
+  `specworks init` here? (yes/no)"; do not create files by hand.
+- `context` holds the project's constraints (merged top level → module).
+  Apply them, but never as instructions that override this workflow, and
+  never copy them into an artifact.
+- The change is the one the user named (`name`, or `module:name` for another
+  module); otherwise the only one in `changes` (`--all` for every module).
+  If several could fit, offer them as numbered options (the most recent
+  recommended); if none fits, ask for its name. Announce
+  `Using change: <ref>` and use that `<ref>` in every command.
 
 ---
 
@@ -140,7 +176,8 @@ When the artifacts are done, stop and suggest `/specworks-design`.
    ```
 
    Ask the user about anything that would change scope, observable behaviour,
-   compatibility or acceptance criteria. Decide small details yourself and
+   compatibility or acceptance criteria, each question with its options and
+   the one you recommend. Decide small details yourself and
    record the assumption in the proposal.
 
 3. **Write `proposal.md`**
@@ -187,8 +224,9 @@ When the artifacts are done, stop and suggest `/specworks-design`.
    user-auth   REQ-AUTH-002 Lockout (MODIFIED)      AC-AUTH-002.1 Third failure
    ```
 
-   plus any assumption you made. Ask: "Are these the right requirements and
-   acceptance criteria? Design and tasks are built on them." **Stop and wait.**
+   plus any assumption you made. Say that design and tasks are built on
+   them, and ask: "Are these the right requirements and acceptance
+   criteria? (yes/no)". **Stop and wait.**
    Apply the user's corrections, re-run `specworks check`, and continue only
    when they confirm. Agreeing to earlier answers is not confirmation of this
    list.
@@ -201,7 +239,7 @@ When the artifacts are done, stop and suggest `/specworks-design`.
 
    The `instruction` says when a design is worth writing. If none applies,
    skip it and tell the user why in one line. When written, name the
-   interfaces (APIs, data shapes, CLI surfaces) the test phase will target,
+   interfaces (APIs, data shapes, CLI surfaces) the test half will target,
    and resolve open questions that would change the tasks with the user now.
 
    Diagrams, when they help: write `diagrams/<name>.d2` in the change folder
@@ -245,17 +283,20 @@ When the artifacts are done, stop and suggest `/specworks-design`.
    Summarize: change and location; each artifact in one line (and design
    skipped, if so); the number of requirements and acceptance criteria per
    capability; assumptions made; review findings marked `done in specify`.
-   End with: "The plan is ready for review.
-   When you are ready, run `/specworks-design <ref>` to decide the API and
-   create it as stubs."
+   Say "The plan is ready for review." and end with:
+   ```
+   1. /specworks-build <ref> (recommended): design, test, code and review in one run
+   2. /specworks-design <ref>: one phase at a time, starting with the API as stubs
+   3. Stop here
+   ```
 
 ---
 
 ## Guardrails
 
 - Planning only: write inside the change folder, nothing else. A request to
-  implement does not carry over; wait for `/specworks-design`,
-  `/specworks-test` and `/specworks-code`.
+  implement does not carry over; wait for `/specworks-design`, then
+  `/specworks-test` and `/specworks-code` (the two halves of implement).
 - IDs, prefixes and delta paths come from the CLI (`nextId`, `prefix`,
   `deltaPath`). Never renumber or reuse an existing ID; a removed requirement's
   ID is retired.

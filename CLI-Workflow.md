@@ -3,8 +3,11 @@
 ## `specworks gate`
 
 Check whether a change has finished a phase: `specify`, `design`, `test`,
-`code`, `review` or `validate`. Exit 1 if a blocking check fails. Every check
-of every gate: [Gate checks](Reference-Gates).
+`code`, `implement`, `review` or `validate`. `test` and `code` are the two
+halves of implement; `implement` runs the test gate, then the code gate if it
+passed. Exit 1 if a blocking check fails (warnings never block), or on an
+error such as an unknown gate. Every check of every gate:
+[Gate checks](Reference-Gates).
 
 ```text
 specworks gate PHASE --change REF [--no-run] [--base BRANCH] [--allow-open] [--fresh] [--json]
@@ -12,8 +15,9 @@ specworks gate PHASE --change REF [--no-run] [--base BRANCH] [--allow-open] [--f
 
 | Option | Meaning |
 |---|---|
-| `--no-run` | design, code, review: do not run the project's commands (reported as a warning) |
-| `--base` | review: branch to diff against |
+| `--change`, `-c` | the change (required) |
+| `--no-run` | design, code, implement, review: do not run the project's commands (reported as a warning) |
+| `--base` | review: branch to diff against (default: origin's default branch) |
 | `--allow-open` | review: open findings do not fail the gate (inside `/specworks-build` they start the next cycle) |
 | `--fresh` | run the project's commands even when a result from the same code exists |
 
@@ -24,6 +28,8 @@ $ specworks gate test --change add-short-links
 [ok  ] specs and tasks are valid (specworks check)
 [ok  ] specworks check has no warnings
 [ok  ] the specs are the ones agreed when specify passed
+[FAIL] every [test] task is done (specworks task list --pending)
+         2.1 Write the acceptance tests
 [FAIL] every acceptance criterion has a test (@ac tag)
          AC-LINK-001.3
          AC-LINK-002.2
@@ -46,6 +52,18 @@ $ specworks gate design --change add-short-links
 [ok  ] the existing tests still pass with the stubs (commands.test)
          $ python -m pytest -q -p no:cacheprovider -o pythonpath=src tests  (in ., exit 0, same code as the run at 2026-10-17 19:56:14)
 gate design: passed
+```
+
+**implement** (checks are named after their half; it stops at the first half that fails)
+
+```console
+$ specworks gate implement --change add-short-links
+[ok  ] test: specs and tasks are valid (specworks check)
+[FAIL] test: every [test] task is done (specworks task list --pending)
+         2.1 Write the acceptance tests
+[FAIL] test: every acceptance criterion has a test (@ac tag)
+         AC-LINK-001.3
+gate implement: NOT passed
 ```
 
 **JSON**
@@ -83,6 +101,10 @@ passes through. It always runs, and records its result for the gates to reuse
 specworks run KEY [--change REF] [--json]
 ```
 
+Without `--change` it runs in the current module. In text mode the command's
+output is shown as it runs; with `--json` it is captured and its last lines
+returned as `tail`.
+
 **Text**
 
 ```console
@@ -113,8 +135,10 @@ FAILED tests/test_store.py::test_ac_link_001_3_non_http_url_is_rejected[http:///
 
 ```console
 $ specworks run typecheck
-error: no 'typecheck' command configured; add it under commands: in spec.yml (e.g. test: uv run pytest)
+error: no 'typecheck' command configured; add it under commands: in spec.yml (e.g. typecheck: <command>)
 ```
+
+An unknown key is refused the same way (exit 1): `unknown command 'x'; use one of test, lint, typecheck, build, format`.
 
 **Used by**: [/specworks-adopt](Skills-Adopt) (starting state), [/specworks-design](Skills-Design)
 (stubs build, suite green), [/specworks-test](Skills-Test) (red for the right reason),
@@ -133,6 +157,9 @@ when no commit marks that).
 specworks review --change REF [--base BRANCH] [--json]
 ```
 
+Always exits 0: the findings are candidates, not a verdict. A deleted code or
+test file is reported too, since deleting code is reviewed like changing it.
+
 **Text**
 
 ```console
@@ -145,6 +172,7 @@ tags to unknown IDs: 0
 changed code files without `@req` tags: 1
   src/shortlink/errors.py
 changed test files without `@ac` tags: 0
+deleted code and test files: 0
 1 drift candidates
 ```
 
@@ -169,7 +197,8 @@ changed test files without `@ac` tags: 0
     "removedStillTagged": [],
     "unknownTags": [],
     "untracedSource": ["src/shortlink/errors.py"],
-    "untracedTests": []
+    "untracedTests": [],
+    "deletedFiles": []
   },
   "findingCount": 1,
   "changedFiles": [
@@ -186,19 +215,22 @@ skill reads the code and decides with you.
 ## `specworks cycle`
 
 After a review: the open findings in `review.md`, the phase each one needs,
-and where the next design → test → code → review cycle starts, or that a spec
+and where the next cycle (design, the test and code halves, review) starts, or that a spec
 finding hands over to specify ([Review findings and build cycles](Reference-Findings)).
 
 ```text
 specworks cycle --change REF [--json]
 ```
 
+Always exits 0. `test` and `code` are the halves of implement, so a cycle that
+needs both runs them in parallel (`test | code`).
+
 **Next cycle**
 
 ```console
 $ specworks cycle --change add-short-links
 R1 test-gap -> test
-next cycle: test -> code -> review
+next cycle: test -> review
 ```
 
 **Hand over**
@@ -218,6 +250,13 @@ $ specworks cycle --change add-short-links
 no open findings: the build is done; next is /specworks-validate
 ```
 
+**Not reviewed**
+
+```console
+$ specworks cycle --change add-short-links
+not reviewed yet: no review.md (run /specworks-review)
+```
+
 **JSON**
 
 ```json
@@ -233,11 +272,16 @@ no open findings: the build is done; next is /specworks-validate
   "open": [
     { "id": "R1", "type": "test-gap", "text": "**test-gap** AC-LINK-001.3 tests only ...", "phase": "test" }
   ],
-  "startAt": "test",
-  "phases": ["test", "code", "review"],
+  "startAt": "implement",
+  "phases": ["test", "review"],
   "handOver": null
 }
 ```
+
+`startAt` is the phase to start (`implement` for either half or both, `design`,
+`review`, or `specify` for a hand over); `phases` are the steps the cycle runs;
+`handOver` is `/specworks-specify` for a spec finding, else `null`. An open
+finding also has `doneIn` once a step carried out its proposal.
 
 **Used by**: [/specworks-build](Skills-Build) (where the next cycle starts),
 [/specworks-specify](Skills-Specify) (findings sent back to specify).
@@ -246,7 +290,8 @@ no open findings: the build is done; next is /specworks-validate
 
 The final read-only check before close, in three groups (completeness,
 correctness, coherence). Runs the project's test, lint and typecheck commands.
-Exit 1 on FAIL. Every check: [Validate checks](Reference-Validate).
+Exit 1 on FAIL (a critical check failed; warnings alone still PASS). Every
+check: [Validate checks](Reference-Validate).
 
 ```text
 specworks validate --change REF [--base BRANCH] [--no-run] [--fresh] [--json]
@@ -291,7 +336,7 @@ Completeness (6/7)
   [FAIL] every task is done (specworks task list --pending)  -> /specworks-code
            2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass
   ...
-add-short-links: FAIL (1 critical, 2 warnings)
+add-short-links: FAIL (1 critical, 3 warnings)
 go back to: /specworks-code
 ```
 
@@ -302,10 +347,10 @@ go back to: /specworks-code
   "name": "add-short-links",
   "verdict": "FAIL",
   "critical": 1,
-  "warnings": 2,
+  "warnings": 3,
   "groups": {
     "completeness": { "passed": 6, "total": 7 },
-    "correctness": { "passed": 6, "total": 8 },
+    "correctness": { "passed": 5, "total": 8 },
     "coherence": { "passed": 3, "total": 3 }
   },
   "goBackTo": ["/specworks-code"],
@@ -341,6 +386,7 @@ specworks close --change REF [--dry-run] [--no-run] [--base BRANCH] [--json]
 |---|---|
 | `--dry-run` | show what would be merged and archived; write nothing |
 | `--no-run` | with `--dry-run`: validate without running test, lint, typecheck |
+| `--base` | branch to diff against for validate (default: origin's default branch) |
 
 **New living spec**
 
@@ -360,6 +406,47 @@ would merge links -> src/shortlink/docs/spec.md: ADDED REQ-LINK-003; MODIFIED RE
 $ specworks close --change add-link-expiry --base main
 merged links -> src/shortlink/docs/spec.md: ADDED REQ-LINK-003; MODIFIED REQ-LINK-002
 archived -> spec/changes/archive/2026-10-17-add-link-expiry
+```
+
+**Refused** (exit 1, nothing written)
+
+```console
+$ specworks close --change add-short-links --no-run
+error: --no-run only goes with --dry-run: the real close runs test, lint and typecheck before writing anything
+$ specworks close --change add-short-links --base main
+error: add-short-links does not pass validate (1 critical); run `specworks validate --change add-short-links`
+```
+
+With `--json` the second error also carries `goBackTo`, the skills that fix it:
+`{"error": "...", "goBackTo": ["/specworks-code"]}`. A change whose archive name
+(`<date>-<name>`) is already taken is refused too: `2026-10-17-add-short-links
+already exists in the archive`.
+
+**JSON** (`--dry-run` gives `"dryRun": true`, `"archivedTo": null` and keeps the old `phase`)
+
+```json
+{
+  "name": "add-link-expiry",
+  "ref": "add-link-expiry",
+  "module": "(top)",
+  "path": "spec/changes/add-link-expiry",
+  "phase": "done",
+  "created": "2026-10-17T20:30:12",
+  "skipSpecs": false,
+  "dryRun": false,
+  "merges": [
+    {
+      "capability": "links",
+      "spec": "src/shortlink/docs/spec.md",
+      "requirements": "src/shortlink/docs/requirements.md",
+      "created": false,
+      "added": ["REQ-LINK-003"],
+      "modified": ["REQ-LINK-002"],
+      "removed": []
+    }
+  ],
+  "archivedTo": "spec/changes/archive/2026-10-17-add-link-expiry"
+}
 ```
 
 The result: [9. close](Tutorial-Close) and [Change 2: modifying a capability with a living spec](Tutorial-Modify).

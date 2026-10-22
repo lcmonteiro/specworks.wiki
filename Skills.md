@@ -8,16 +8,18 @@ from each output, and its full source.
 
 | Skill | Phase(s) | Writes | Next |
 |---|---|---|---|
-| [/specworks-adopt](Skills-Adopt) | — | config; on request a `baseline-<capability>` change | `/specworks-refine` |
+| [/specworks-adopt](Skills-Adopt) | — | the config | `/specworks-baseline` |
+| [/specworks-baseline](Skills-Baseline) | refine → specify → design → implement → review, for one capability | a `baseline-<capability>` change with `@ac` / `@req` tags on existing tests and code; a `fix-<name>` change per confirmed bug | `/specworks-done baseline-<capability>` |
 | [/specworks-refine](Skills-Refine) | refine | `refinement.md` | `/specworks-specify` |
 | [/specworks-specify](Skills-Specify) | specify | `proposal.md`, delta specs, `design.md`, `tasks.md`, `traceability.md` | `/specworks-design` |
-| [/specworks-design](Skills-Design) | design | Interfaces in `design.md`, stubs | `/specworks-test` |
-| [/specworks-test](Skills-Test) | test | tests tagged `@ac` | `/specworks-code` |
-| [/specworks-code](Skills-Code) | code | code tagged `@req` | `/specworks-review` |
+| [/specworks-design](Skills-Design) | design | Interfaces in `design.md`, stubs | `/specworks-test` or `/specworks-code` |
+| [/specworks-test](Skills-Test) | implement (test half) | tests tagged `@ac` | `/specworks-code`, or `/specworks-review` when the code half is done |
+| [/specworks-code](Skills-Code) | implement (code half) | code tagged `@req` | `/specworks-test`, or `/specworks-review` when the test half is done |
 | [/specworks-review](Skills-Review) | review | `review.md`; small agreed fixes | `/specworks-validate` |
-| [/specworks-build](Skills-Build) | design → test → code → review | everything the four phases write | `/specworks-validate` |
+| [/specworks-build](Skills-Build) | design → implement (test \| code) → review | everything those phases write; the halves run in parallel | `/specworks-done` |
 | [/specworks-validate](Skills-Validate) | validate | nothing | `/specworks-close` (PASS) or the phase to go back to (FAIL) |
 | [/specworks-close](Skills-Close) | close | living docs; config for new capabilities | commit |
+| [/specworks-done](Skills-Done) | validate → close | what `/specworks-close` writes; nothing on FAIL | commit |
 
 Every skill:
 
@@ -26,6 +28,7 @@ Every skill:
 - re-reads every artifact from disk before building on it (you may have
   edited it);
 - takes paths and IDs from the CLI, never invents them;
-- enters its phase with `specworks start <phase>` (from design on), which
-  checks the gates before it;
+- enters its phase with `specworks start <phase>` (from design on; the test
+  and code halves both use `start implement`), which checks the gates before
+  it;
 - ends with its gate, a short report, and the next skill to run.

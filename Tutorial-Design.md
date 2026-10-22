@@ -9,7 +9,7 @@ implemented". No tests, no behaviour.
 |---|---|---|
 | 1. Start the phase | `specworks start design --change <ref>` | gate specify must pass; otherwise back to `/specworks-specify` |
 | 2. Load the plan | `specworks task list --pending`; `specworks spec show <cap> --json` (`codePath`) | the interface tasks; the code conventions to follow |
-| 3. Propose the API | (a table shown to you; agree before writing code) | the agreed API |
+| 3. Propose the API | (a table shown to you; "Create this API as stubs? (yes/no)") | the agreed API |
 | 4. Record it | `## Interfaces` in `design.md` | what the gate and the tests check |
 | 5. Create the stubs | (code) | — |
 | 6. Check and gate | `specworks run build/typecheck/test`; `specworks task done`; `specworks gate design` | must pass |
@@ -17,10 +17,11 @@ implemented". No tests, no behaviour.
 ## What happens if you skip a phase
 
 `start` refuses to move forward over a phase whose gate does not pass. Trying
-`start test` from specify runs both gates, and the design gate fails:
+`start implement` from specify (implement is where the test and code halves
+run) runs both gates, and the design gate fails:
 
 ```console
-$ specworks start test --change add-short-links
+$ specworks start implement --change add-short-links
 gate specify:
 [ok  ] specs and tasks are valid (specworks check)
 [ok  ] specworks check has no warnings
@@ -66,22 +67,25 @@ specified:
 ```console
 $ specworks task list --change add-short-links --pending
 [ ] 1.1 Add `LinkStore.shorten` and `InvalidUrl` as stubs (REQ-LINK-001); verify the existing tests pass
-[ ] 1.2 Write failing tests for AC-LINK-001.1, AC-LINK-001.2 tagged `@ac`; verify they fail on the stub
-[ ] 1.3 Implement `shorten` (REQ-LINK-001) tagged `@req`; verify the 1.2 tests pass
+[ ] 1.2 [test] Write failing tests for AC-LINK-001.1, AC-LINK-001.2 tagged `@ac`; verify they fail on the stub
+[ ] 1.3 [code] Implement `shorten` (REQ-LINK-001) tagged `@req`; verify the 6-character code and the same code for the same URL
 [ ] 2.1 Add `LinkStore.resolve` and `UnknownCode` as stubs (REQ-LINK-002); verify the existing tests pass
-[ ] 2.2 Write failing tests for AC-LINK-002.1, AC-LINK-002.2 tagged `@ac`; verify they fail on the stub
-[ ] 2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass
+[ ] 2.2 [test] Write failing tests for AC-LINK-002.1, AC-LINK-002.2 tagged `@ac`; verify they fail on the stub
+[ ] 2.3 [code] Implement `resolve` (REQ-LINK-002) tagged `@req`; verify a known code resolves and an unknown one is rejected
 0/6 done
 ```
+
+The design phase owns the unmarked stub tasks (1.1, 2.1); the `[test]` and
+`[code]` tasks belong to the two halves of implement.
 
 ## Record the agreed API
 
 The skill proposes the API to you (names, parameters, return and error types,
 the requirements each serves, new or extended) and agrees it before writing
-code. It is recorded under `## Interfaces`, one entry per interface, each
+code, ending the proposal with "Create this API as stubs? (yes/no)". It is recorded under `## Interfaces`, one entry per interface, each
 naming its file in a code span, which is how the gate finds the files to check:
 
-[`design.md (final)`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/design.md):
+[`design.md (final)`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/design.md):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/design.md -->
 ```markdown
@@ -184,11 +188,11 @@ $ specworks run test --change add-short-links
 1 passed in 0.01s
 $ specworks task done 1.1 2.1 --change add-short-links
 [x] 1.1 Add `LinkStore.shorten` and `InvalidUrl` as stubs (REQ-LINK-001); verify the existing tests pass
-[ ] 1.2 Write failing tests for AC-LINK-001.1, AC-LINK-001.2 tagged `@ac`; verify they fail on the stub
-[ ] 1.3 Implement `shorten` (REQ-LINK-001) tagged `@req`; verify the 1.2 tests pass
+[ ] 1.2 [test] Write failing tests for AC-LINK-001.1, AC-LINK-001.2 tagged `@ac`; verify they fail on the stub
+[ ] 1.3 [code] Implement `shorten` (REQ-LINK-001) tagged `@req`; verify the 6-character code and the same code for the same URL
 [x] 2.1 Add `LinkStore.resolve` and `UnknownCode` as stubs (REQ-LINK-002); verify the existing tests pass
-[ ] 2.2 Write failing tests for AC-LINK-002.1, AC-LINK-002.2 tagged `@ac`; verify they fail on the stub
-[ ] 2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass
+[ ] 2.2 [test] Write failing tests for AC-LINK-002.1, AC-LINK-002.2 tagged `@ac`; verify they fail on the stub
+[ ] 2.3 [code] Implement `resolve` (REQ-LINK-002) tagged `@req`; verify a known code resolves and an unknown one is rejected
 2/6 done
 $ specworks gate design --change add-short-links
 [ok  ] specs and tasks are valid (specworks check)
@@ -208,5 +212,17 @@ gate design: passed
 > behaviour. `same code as the run at ...` means the gate reused the result of
 > `specworks run test`, because no code changed since ([The run cache](Reference-Run-Cache)).
 > `task done` only flips checkboxes; it never rewrites the rest of `tasks.md`.
+
+The skill then ends with the next steps as numbered options, one marked
+`(recommended)`. The two halves of implement can start in either order, or in
+parallel in separate sessions:
+
+```text
+1. /specworks-test add-short-links (recommended): write the failing tests against this API (the test half of implement)
+2. /specworks-code add-short-links: write the code first (the code half; it does not wait for the tests)
+3. Stop here
+```
+
+Both start with `specworks start implement`, which re-checks `gate design`.
 > The skill reports a table of interfaces (file, new or extended, requirement)
 > and stops: "run `/specworks-test add-short-links`".

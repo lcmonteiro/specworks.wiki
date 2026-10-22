@@ -38,7 +38,7 @@ Before the change folder moves, the skill writes the capability's living
 design: the system as it is now, not the story of the change. Decisions name
 the change that introduced them.
 
-[`src/shortlink/docs/design.md`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/src/shortlink/docs/design.md):
+[`src/shortlink/docs/design.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/src/shortlink/docs/design.md):
 
 <!-- include: examples/shortlink/src/shortlink/docs/design.md -->
 ```markdown

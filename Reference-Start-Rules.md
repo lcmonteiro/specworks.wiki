@@ -8,18 +8,25 @@ the change stays where it was (exit 1).
 - **Going back or re-entering**: only the gate of the phase just before the
   target.
 - Phases without a gate (`refine`) are skipped. `done` cannot be started:
-  `specworks close` finishes a change.
+  `specworks close` finishes a change. `test` and `code` cannot be started
+  either: they are the halves of `implement`, which the move to `implement`
+  enters and the move to `review` checks (its gate is `gate test`, then
+  `gate code`).
 
 | From → to | Gates run | Why |
 |---|---|---|
 | refine → specify | none | refine has no gate |
 | specify → design | specify | forward one phase |
-| specify → test | specify, design | forward: every phase left behind |
-| refine → code | specify, design, test | forward |
+| specify → implement | specify, design | forward: every phase left behind |
+| design → implement | design | forward one phase |
 | design → design | specify | re-enter: the gate before it (accepts edited specs) |
-| review → test | design | back: the gate before the target |
+| implement → implement | design | re-enter: the other half starts it too |
+| implement → review | test, code | forward: both halves of implement |
+| review → review | test, code | re-enter: the gate before it |
+| review → implement | design | back: the gate before the target |
 | review → design | specify | back |
-| code → specify | none | back: refine has no gate |
+| implement → specify | none | back: refine has no gate |
+| refine → review | specify, design, test, code | forward |
 | review → validate | review | forward |
 | validate → close | validate | forward |
 

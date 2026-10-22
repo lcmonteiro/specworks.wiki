@@ -6,24 +6,14 @@ task is ticked only after its verification passed.
 
 | Step | Command | Output used for |
 |---|---|---|
-| 1. Start | `specworks start code --change <ref>` | gate test must pass |
+| 1. Start | `specworks start implement --change <ref>` (not needed when the test half already started it) | gate design must pass |
 | 2. Load | `specworks task list --pending`; `specworks trace --json` | tasks in order; which tests cover what |
 | 3. Each task | code → `specworks run test` → `specworks task done N.M` | the task's verification |
 | 4. Project checks | `specworks run test`, `run lint`, `run typecheck` | fix what fails |
 | 5. Gate and trace | `specworks gate code`; `specworks trace --write` | must pass |
 
-```console
-$ specworks start code --change add-short-links
-gate test:
-[ok  ] specs and tasks are valid (specworks check)
-[ok  ] specworks check has no warnings
-[ok  ] the specs are the ones agreed when specify passed
-[ok  ] every acceptance criterion has a test (@ac tag)
-[ok  ] no tag refers to an unknown requirement or criterion
-[ok  ] @ac tags are in test files (configure test_globs if your tests live elsewhere)
-[ok  ] removed requirements and criteria are gone from tests and code
-add-short-links: phase test → code
-```
+The change is already in implement (the test half started it), so there is no
+gate to show here; the code half is gated at its end by `specworks gate code`.
 
 ## The implementation
 

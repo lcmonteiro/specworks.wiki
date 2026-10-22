@@ -20,26 +20,37 @@ validate.
 | Interfaces names the file of each interface | | warn | | | |
 | the stubs build (`commands.build`, `commands.typecheck`, when configured) | | ✔ | | | |
 | the existing tests still pass with the stubs (`commands.test`) | | ✔ ¹ | | | |
-| every acceptance criterion has a test (`@ac`) | | | ✔ | ✔ | ✔ |
+| every `[test]` task is done | | | ✔ | | |
+| every `[code]` task is done | | | | ✔ | |
+| every acceptance criterion has a test (`@ac`) | | | ✔ | | ✔ |
+| every requirement has code (`@req`) | | | | ✔ | ✔ |
 | no tag refers to an unknown requirement or criterion | | | ✔ | ✔ | ✔ |
 | `@ac` tags are in test files | | | warn | | |
 | removed requirements and criteria are gone from tests and code | | | warn | ✔ | ✔ |
-| every task is done | | | | ✔ | |
-| every requirement has code (`@req`) | | | | ✔ | ✔ |
-| the test suite passes (`commands.test`) | | | | ✔ | ✔ |
+| the test suite passes (`commands.test`) | | | | ✔ ² | ✔ ³ |
 | `review.md` is written | | | | | ✔ |
 | every finding in `review.md` is readable | | | | | ✔ |
-| no open finding in `review.md` | | | | | ✔ ² |
+| no open finding in `review.md` | | | | | ✔ ³ |
 | changed files without tags are accounted for in `review.md` | | | | | ✔ |
-| the change's commits are compared with its base | | | | | warn ³ |
+| the change's commits are compared with its base | | | | | warn ⁴ |
 | the tests of each MODIFIED requirement changed with it | | | | | warn |
 
+`test` and `code` are the two halves of the implement phase, so each gate
+checks only its half: the test gate does not need the code, and the code gate
+does not need the tests. `specworks gate implement` runs the test gate, then
+the code gate if it passed, with each check named `test: ...` or `code: ...`.
+
 ¹ Only a warning once the change already has `@ac` tests: in a later build
-cycle, changing an API turns its tests red on purpose until the code phase.
+cycle, changing an API turns its tests red on purpose until the code half.
 
-² A warning with `--allow-open` (inside `/specworks-build`).
+² Only a warning while the change has `@ac` tests of its own: they meet the
+code in review.
 
-³ Only when HEAD is on the base branch and no commit marks where the change
+³ A warning with `--allow-open` (inside `/specworks-build`): open findings, and
+a failing suite while a finding is open (the findings carry it to the next
+cycle).
+
+⁴ Only when HEAD is on the base branch and no commit marks where the change
 started.
 
 The `validate` gate runs the checks of [Validate checks](Reference-Validate).
@@ -67,8 +78,8 @@ of its output. A result reused from the same code says so:
 | Check failing | Shown in |
 |---|---|
 | design.md has an Interfaces section | [3. design](Tutorial-Design) |
-| every acceptance criterion has a test; unknown tag | [4. test](Tutorial-Test) |
-| every task is done | [5. code](Tutorial-Code) |
+| every `[test]` task is done; every acceptance criterion has a test; unknown tag | [4. test](Tutorial-Test) |
+| every `[code]` task is done | [5. code](Tutorial-Code) |
 | review.md is written; files accounted for; open finding | [6. review](Tutorial-Review) |
 | every finding is readable (unknown type) | [6. review](Tutorial-Review) |
 | the specs are the ones agreed when specify passed | [Change 2: modifying a capability with a living spec](Tutorial-Modify) |

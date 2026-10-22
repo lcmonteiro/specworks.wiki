@@ -1,16 +1,16 @@
 # 7. The second build cycle
 
-Cycle 2 runs test → code → review, each phase working only on finding R1.
+Cycle 2 runs the test and code halves and then review, working only on finding R1.
 This is what [/specworks-build](Skills-Build) does after you answer "yes" to "Start
-cycle 2 from test?".
+cycle 2: implement (test | code) → review?".
 
 ## test
 
-Going back from review to test needs only the gate of the phase before test
-(design):
+Going back from review to implement (the test half first) needs only the gate of the phase before
+implement (design):
 
 ```console
-$ specworks start test --change add-short-links
+$ specworks start implement --change add-short-links
 gate design:
 [ok  ] specs and tasks are valid (specworks check)
 [ok  ] specworks check has no warnings
@@ -19,7 +19,7 @@ gate design:
 [ok  ] every file named under Interfaces exists
 [ok  ] the existing tests still pass with the stubs (commands.test)
          $ python -m pytest -q -p no:cacheprovider -o pythonpath=src tests  (in ., exit 0, same code as the run at 2026-10-17 19:56:47)
-add-short-links: phase review → test
+add-short-links: phase review → implement
 ```
 
 The two hostless URLs join the `AC-LINK-001.3` cases:
@@ -54,9 +54,6 @@ The fix follows the design decision:
 ```
 
 ```console
-$ specworks start code --change add-short-links
-...
-add-short-links: phase test → code
 $ specworks gate code --change add-short-links
 ...
 [ok  ] the test suite passes (commands.test)
@@ -69,7 +66,7 @@ gate code: passed
 The review checks that the proposal was carried out, ticks R1 and records
 what each phase did:
 
-[`review.md (final)`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/review.md):
+[`review.md (final)`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/review.md):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/review.md -->
 ```markdown
@@ -80,7 +77,7 @@ Base: `main`
 ## Findings
 
 - [x] R1 **test-gap** AC-LINK-001.3 tests only `ftp://` and `not a url`; `shorten("https://")` (no host) returns a code, although design.md (URL validation) requires a non-empty host (`src/shortlink/store.py:24`)
-  - **Decision**: back to test: add `"https://"` and `"http:///path"` to the AC-LINK-001.3 cases; then code: check `netloc` as design.md says. Agreed with the user.
+  - **Decision**: back to implement: test: add `"https://"` and `"http:///path"` to the AC-LINK-001.3 cases; code: check `netloc` as design.md says. Agreed with the user.
   - done in test: `https://` and `http:///path` added to the AC-LINK-001.3 cases (failed: DID NOT RAISE).
   - done in code: `shorten` checks `netloc`; all tests pass.
 

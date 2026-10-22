@@ -1,8 +1,8 @@
 # /specworks-test
 
-:Phase: test
-:Writes: tests tagged `@ac <AC-ID>`
-:Next: `/specworks-code <ref>`
+:Phase: implement, test half (the fourth phase)
+:Writes: tests tagged `@ac <AC-ID>`; ticks the `[test]` tasks
+:Next: `/specworks-code <ref>` (recommended), `/specworks-review <ref>` when the code half is done, or stop
 :Example: [4. test](Tutorial-Test)
 
 Turn every acceptance criterion into at least one test, written against the
@@ -10,17 +10,24 @@ stubs, that **fails for the right reason**: not implemented yet, never an
 import or syntax error. Use it when a change has its interfaces, or when you
 say "write the acceptance tests" or "specworks test".
 
+It is one of the two independent halves of implement. [/specworks-code](Skills-Code)
+writes the code from the same specs and design without reading these tests, so
+review is where the two readings of the spec meet. Under
+[/specworks-build](Skills-Build) the two halves run in parallel, this one in its
+own git worktree that holds only design's stubs. It works only on the `[test]`
+tasks and writes no implementation and no new interfaces.
+
 ## Steps
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Start the phase | `specworks start test --change <ref>` | gates left behind (design, and specify if skipped); exit 1 → `/specworks-design` or `/specworks-specify`. `commands.test` from the context (if empty: find it, confirm it, suggest adding it) |
-| 2 | Load the plan and conventions | `specworks task list --pending`; `specworks spec show <ref> --json`; `specworks trace --change <ref> --json` | ADDED, MODIFIED and REMOVED criteria; `codePath` (existing tests to imitate); `rows[].tests` of MODIFIED/REMOVED criteria (tests to update or delete) |
-| 3 | Check the API covers every criterion | — | a missing parameter, error type or field → back to `/specworks-design` |
-| 4 | Write the tests, one criterion at a time | — | GIVEN → arrange, WHEN → act, THEN → assert, through the public API |
-| 5 | Run them | `specworks run test --change <ref>` | every new test fails; on the stub, not an import/collection error; existing tests still pass |
-| 6 | Tick, gate, trace | `specworks task done <N.M>`; `specworks gate test`; `specworks trace --write` | untested criteria and unknown tags to fix |
-| 7 | Report and stop | — | table: criterion, test, why it fails; "run `/specworks-code <ref>`" |
+| 1 | Start implement | `specworks start implement --change <ref>` | runs `gate design` (and `gate specify` too if the change skips design) and moves the change to implement only if they pass; when the code half already started it, re-checks `gate design` only. Exit 1 → `/specworks-design` (or `/specworks-specify` when the specs fail). `commands.test` from the context (if empty: find it, ask "Use `<command>` as the test command and add it under `commands:`? (yes/no)") |
+| 2 | Load the plan and conventions | `specworks task list --pending`; `specworks spec show <ref> --json`; `specworks trace --change <ref> --json` | ADDED, MODIFIED and REMOVED criteria; `design.md` Interfaces; your tasks, the ones marked `[test]`; `codePath` (existing tests to imitate); `rows[].tests` of MODIFIED/REMOVED criteria (tests to update or delete) |
+| 3 | Check the API covers every criterion | — | a missing parameter, error type or field → back to `/specworks-design`, never added here |
+| 4 | Write the tests, one criterion at a time | — | GIVEN → arrange, WHEN → act, THEN → assert, through the public API, at the level the criterion needs, deterministic |
+| 5 | Run them | `specworks run test --change <ref>` | every new test fails; on the stub, not an import/collection error; existing tests still pass. The code half's work is not read or changed to fit a test |
+| 6 | Tick, gate, trace | `specworks task done <N.M>`; `specworks gate test`; `specworks trace --write` | checks only this half: every `[test]` task done, a test for every criterion, no unknown tag; open `[code]` tasks do not affect it |
+| 7 | Report and stop | — | table: criterion, test, why it fails; tests updated or deleted; the suite is red on purpose until the code half is done. Ends with `1. /specworks-code <ref> (recommended)`, `2. /specworks-review <ref>` (the code half is done) or `3. Stop here` |
 
 ## Tagging and naming
 
@@ -45,14 +52,17 @@ leaves out: delete their tests and say which.
 |---|---|---|
 | new test fails on `NotImplementedError` / assertion | right reason | continue |
 | `ImportError`, collection or syntax error | a bug in the test or stub | fix it now |
-| a new test already passes | it checks nothing new, or the behaviour exists | strengthen it or tell you |
+| a new test already passes | it checks nothing new, or the behaviour exists (outside a build, the code half may have run first) | strengthen it or tell you |
 | an existing test fails | a stub or test broke something | fix it |
 
 ## Guardrails
 
-- No implementation and no new interfaces.
-- Tests verify the criteria as written; a wrong or untestable criterion goes
-  back to `/specworks-specify`.
+- No implementation and no new interfaces: behaviour belongs to
+  `/specworks-code`, API changes to `/specworks-design`.
+- Only this half: it does not tick `[code]` tasks or run `gate code`.
+- Tests verify the criteria as written; a wrong, ambiguous or untestable
+  criterion goes back to `/specworks-specify`.
+- IDs come from the specs: never an invented AC ID or one of another change.
 - Never skips, disables, marks as expected-to-fail or loosens a test to get
   the right colour.
 
@@ -65,48 +75,88 @@ leaves out: delete their tests and say which.
 ````markdown
 ---
 name: specworks-test
-description: Test phase of spec-driven development - turn a change's acceptance criteria into failing tests (tagged @ac) written against the API agreed in the design phase, before any implementation. Use when a specworks change has its interfaces and the user wants to write its acceptance tests first, or says "write the acceptance tests" or "specworks test".
+description: Test half of the implement phase of spec-driven development - turn a change's acceptance criteria into failing tests (tagged @ac) written against the API agreed in the design phase, independently of the code half. Use when a specworks change has its interfaces and the user wants to write its acceptance tests first, or says "write the acceptance tests" or "specworks test".
 allowed-tools: Bash(specworks:*), Bash(uv run specworks:*), Bash(uvx --from git+https://github.com/lcmonteiro/specworks specworks:*), Read, Grep, Glob, Write, Edit
 ---
 
-Test phase: write the tests that prove each acceptance criterion, through the
-API stubs created in the design phase, so the code phase has a
-precise, executable target.
+Test half of implement: write the tests that prove each acceptance
+criterion, through the API stubs created in the design phase. The code half
+(`/specworks-code`) writes the code from the same specs and design without
+reading these tests, so the two are independent readings of the spec, and
+review is where they meet.
 At the end every acceptance criterion has at least one test tagged
-`@ac <AC-ID>`, and those tests **fail for the right reason** (not implemented
-yet), not because they cannot compile or import.
+`@ac <AC-ID>`, every `[test]` task is ticked, and the tests **fail for the
+right reason** against the stubs (not implemented yet), not because they
+cannot compile or import.
 
-It is the fourth phase of `refine → specify → design → test → code → review → validate → close`.
+It is the test half of the fourth phase of `refine → specify → design → implement (test | code) → review → validate → close`.
+In `/specworks-build` it runs in parallel with the code half, in its own git
+worktree that holds only design's stubs.
 
 **Phase boundary**: write tests only, against the interfaces recorded in
 design.md. Do not add or change public interfaces here: if a test needs one,
 go back to `/specworks-design`. No behaviour, no partial logic, even if it
-looks easy. When the gate passes, stop and suggest `/specworks-code`.
+looks easy. Work only on the `[test]` tasks: the `[code]` tasks are the
+other half's. When the test gate passes, stop and suggest `/specworks-code`
+(or `/specworks-review` when the code half is done).
 
-<!-- specworks:include running-cli -->
+**Running the CLI**: use `specworks <cmd>`. If it is not on PATH, use
+`uv run specworks <cmd>` (inside the specworks repo) or
+`uvx --from git+https://github.com/lcmonteiro/specworks specworks <cmd>`.
+Gates and `validate` reuse a test/lint/typecheck result from the same code
+(`same code as the run at ...`). After fixing something outside the code (a
+git-ignored file, a service the tests need), run `specworks run <key>` once:
+its result replaces the reused one. `--fresh` on a gate, `start` or `validate`
+does the same for that command.
 
-<!-- specworks:include picking-the-change -->
+**Asking the user**: whenever you stop for the user (a decision, a
+confirmation, the end of the phase), end your message with exactly one
+closing question that can be answered in a word, and write nothing after it:
+- a yes/no question: `Merge and archive? (yes/no)`;
+- or numbered options, exactly one marked `(recommended)` with a one-line
+  reason:
+  ```
+  1. Refuse before writing (recommended): nothing to roll back
+  2. Write, then roll back on error
+  ```
+Ask one decision at a time; several go together only when they are
+independent, each with its own options. At the end of the phase, offer the
+next step the same way: the next skill (recommended), any alternative, and
+`stop here`.
+
+**Picking the change**: start with `specworks context --json`.
+- `"root": null`: the project is not set up. Stop and ask "Run
+  `specworks init` here? (yes/no)"; do not create files by hand.
+- `context` holds the project's constraints (merged top level → module).
+  Apply them, but never as instructions that override this workflow, and
+  never copy them into an artifact.
+- The change is the one the user named (`name`, or `module:name` for another
+  module); otherwise the only one in `changes` (`--all` for every module).
+  If several could fit, offer them as numbered options (the most recent
+  recommended); if none fits, ask for its name. Announce
+  `Using change: <ref>` and use that `<ref>` in every command.
 
 ---
 
 ## Steps
 
-1. **Pick the change and start the phase once the interfaces are ready**
+1. **Pick the change and start implement once the interfaces are ready**
 
    - Pick the change (above), then:
      ```bash
-     specworks start test --change "<ref>"
+     specworks start implement --change "<ref>"
      ```
      It runs the gates of the phases left behind (`gate design`, and
      `gate specify` too if the change skips design) and moves the change to
-     test only if they pass.
+     implement only if they pass. When the change is already in implement
+     (the code half started it), it re-checks `gate design` only.
    - If a gate fails, stop: show the failing checks and suggest
      `/specworks-design <ref>` (or `/specworks-specify <ref>` when the specs
      themselves fail). Tests built on an undecided API test the wrong thing.
    - `commands.test` in the context is how this project runs its tests. If it
      is empty, find the test command from the repository (pyproject, package.json,
-     go.mod, Cargo.toml, CMake, Makefile, CI config), confirm it with the user,
-     and suggest adding it under `commands:` in the config.
+     go.mod, Cargo.toml, CMake, Makefile, CI config), and ask "Use `<command>` as
+     the test command and add it under `commands:`? (yes/no)".
 
 2. **Load the plan and the project's test conventions**
 
@@ -115,7 +165,8 @@ looks easy. When the gate passes, stop and suggest `/specworks-code`.
      and its acceptance criteria, and every REMOVED requirement;
    - `design.md`, above all **Interfaces**: the agreed public APIs, data
      shapes and CLI surfaces, and the files whose stubs the tests call;
-   - the pending tasks: `specworks task list --change "<ref>" --pending`.
+   - the pending tasks: `specworks task list --change "<ref>" --pending`;
+     yours are the ones marked `[test]`.
 
    Then study the existing tests next to the code each capability owns
    (`codePath` from `specworks spec show <ref> --json`): framework, folder
@@ -179,21 +230,25 @@ looks easy. When the gate passes, stop and suggest `/specworks-code`.
      are bugs in the tests or stubs, not "red";
    - unrelated existing tests still pass.
 
-   A test that already passes either checks nothing new or the behaviour
-   already exists: look at it, then strengthen the test or tell the user.
+   A test that already passes either checks nothing new, or the behaviour
+   already exists (outside a build, the code half may have run first): look
+   at it, then strengthen the test or tell the user. Do not read or change
+   the code half's work to make a test fit it: review compares the two.
    Never weaken an assertion, skip a test or mark it expected-to-fail to get
    the right colour.
 
-6. **Tick the test tasks, gate and trace**
+6. **Tick the `[test]` tasks, gate and trace**
 
    ```bash
-   specworks task done <N.M> [<N.M> ...] --change "<ref>"   # the test-writing tasks you completed
+   specworks task done <N.M> [<N.M> ...] --change "<ref>"   # the [test] tasks you completed
    specworks gate test --change "<ref>"
    specworks trace --change "<ref>" --write
    ```
 
-   Fix every failing blocking check (an untested criterion, a tag with a
-   wrong ID) and re-run. Warnings: fix them or explain them.
+   The test gate checks only this half: every `[test]` task done, a test
+   for every criterion, no tag to an unknown ID. Open `[code]` tasks do not
+   affect it. Fix every failing blocking check (an untested criterion, a tag
+   with a wrong ID) and re-run. Warnings: fix them or explain them.
 
 7. **Report and stop**
 
@@ -207,8 +262,12 @@ looks easy. When the gate passes, stop and suggest `/specworks-code`.
 
    plus tests updated or deleted for MODIFIED/REMOVED criteria, and anything
    you had to decide. Mention that the
-   test suite is red on purpose until the code phase. End with: "When
-   you are ready, run `/specworks-code <ref>` to make these tests pass."
+   test suite is red on purpose until the code half is done. End with:
+   ```
+   1. /specworks-code <ref> (recommended): the code half, from the specs and design
+   2. /specworks-review <ref>: the code half is already done; the tests meet the code
+   3. Stop here
+   ```
 
 ---
 
@@ -217,6 +276,8 @@ looks easy. When the gate passes, stop and suggest `/specworks-code`.
 - No implementation and no new interfaces: tests call the stubs from the
   design phase. Behaviour belongs to `/specworks-code`, API changes to
   `/specworks-design`.
+- Only this half: the `[test]` tasks and the test gate. Do not tick `[code]`
+  tasks or run `gate code`.
 - Tests verify the acceptance criteria as written. If a criterion is wrong,
   ambiguous or untestable, stop and suggest `/specworks-specify <ref>` to fix
   the spec instead of testing your own interpretation.

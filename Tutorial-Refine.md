@@ -14,7 +14,7 @@ flowchart TD
     E --> F["specworks instructions refinement --json"]
     F -->|outputPath, template, instruction| G["ask: Ready to record?<br/>write refinement.md"]
     G --> H["specworks status --change ref"]
-    H --> I["stop: suggest /specworks-specify"]
+    H --> I["stop: numbered next steps,<br/>/specworks-specify recommended"]
 ```
 
 | Step | Command | Output used for |
@@ -23,7 +23,7 @@ flowchart TD
 | 2. Create the change | `specworks new add-short-links --json` | `ref`, for every later command |
 | 3. Explore | (reads code, asks one question at a time) | problem, scope, constraints, options |
 | 4. Write `refinement.md` | `specworks instructions refinement --change <ref> --json` | `outputPath`, `template`, `instruction`, `exists` |
-| 5. Show the result | `specworks status --change <ref>` | summary; then stop |
+| 5. Show the result | `specworks status --change <ref>` | summary; then the next-step options |
 
 ## Create the change
 
@@ -86,7 +86,7 @@ $ specworks instructions refinement --change add-short-links --json
 After the conversation, and after asking "Ready to record the refinement?"
 (agreeing to answers during the discussion is not permission to write):
 
-[`spec/changes/add-short-links/refinement.md`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/refinement.md):
+[`spec/changes/add-short-links/refinement.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/refinement.md):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/refinement.md -->
 ```markdown
@@ -166,8 +166,13 @@ add-short-links (phase: refine)
 >
 > `refinement.md` is `done`, which makes `proposal.md` `ready`: the next
 > artifact belongs to specify. The skill summarises the problem, options and
-> recommendation, and ends with "When you are ready, run `/specworks-specify
-> add-short-links`."
+> recommendation, and ends with the next steps as numbered options, one marked
+> `(recommended)`:
+>
+> ```text
+> 1. /specworks-specify add-short-links (recommended): write the proposal, specs and tasks
+> 2. Stop here
+> ```
 
 > [!NOTE]
 > The open question "Should codes expire?" is the seed of change 2

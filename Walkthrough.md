@@ -78,8 +78,8 @@ gates behind it pass:
 $ specworks start design --change add-slugify
 gate specify:
 [ok  ] specs and tasks are valid (specworks check)
+[ok  ] specworks check has no warnings
 [ok  ] tasks.md is written
-[ok  ] every acceptance criterion has a task
 add-slugify: phase specify → design
 ```
 
@@ -93,6 +93,8 @@ code as a stub that only says "not implemented":
 ```
 $ specworks gate design --change add-slugify
 [ok  ] specs and tasks are valid (specworks check)
+[ok  ] specworks check has no warnings
+[ok  ] the specs are the ones agreed when specify passed
 [ok  ] design.md has an Interfaces section (write "None" when the API does not change)
 [ok  ] every file named under Interfaces exists
 [ok  ] the existing tests still pass with the stubs (commands.test)
@@ -102,7 +104,10 @@ gate design: passed
 
 ## test: failing tests, one per criterion
 
-Tests call the stub and carry an `@ac` tag naming the criterion they prove:
+`specworks start implement` opens the implement phase. Its two halves, test and
+code, do not depend on each other (`/specworks-build` runs them in parallel);
+here they follow in turn. Tests call the stub and carry an `@ac` tag naming the
+criterion they prove:
 
 ```python
 # @ac AC-SLUG-001.1
@@ -122,10 +127,13 @@ FAILED tests/test_slug.py::test_a_title_with_no_words_is_rejected - NotImplem...
 ```
 $ specworks gate test --change add-slugify
 [ok  ] specs and tasks are valid (specworks check)
-[ok  ] every acceptance criterion has a test (@ac tag in a test file)
+[ok  ] specworks check has no warnings
+[ok  ] the specs are the ones agreed when specify passed
+[ok  ] every [test] task is done (specworks task list --pending)
+[ok  ] every acceptance criterion has a test (@ac tag)
 [ok  ] no tag refers to an unknown requirement or criterion
 [ok  ] @ac tags are in test files (configure test_globs if your tests live elsewhere)
-[ok  ] removed requirements are no longer tagged
+[ok  ] removed requirements and criteria are gone from tests and code
 gate test: passed
 ```
 
@@ -146,11 +154,12 @@ def slugify(title: str) -> str:
 ```
 $ specworks gate code --change add-slugify
 [ok  ] specs and tasks are valid (specworks check)
-[ok  ] every task is done (specworks task list --pending)
+[ok  ] specworks check has no warnings
+[ok  ] the specs are the ones agreed when specify passed
+[ok  ] every [code] task is done (specworks task list --pending)
 [ok  ] every requirement has code (@req tag)
-[ok  ] every acceptance criterion still has a test (@ac tag)
 [ok  ] no tag refers to an unknown requirement or criterion
-[ok  ] removed requirements are gone from tests and code
+[ok  ] removed requirements and criteria are gone from tests and code
 [ok  ] the test suite passes (commands.test)
          $ uv run pytest -q  (in ., exit 0)
 gate code: passed
@@ -158,13 +167,17 @@ gate code: passed
 
 ## review: do code, spec and design agree?
 
-`start review` runs `gate code` again; the code has not changed, so the test run
-is reused rather than repeated:
+`start review` runs `gate test` and `gate code` again; the code has not changed,
+so the test run is reused rather than repeated:
 
 ```
 $ specworks start review --change add-slugify
+gate test:
+...
+gate code:
+...
          $ uv run pytest -q  (in ., exit 0, same code as the run at 2026-10-15 16:21:18)
-add-slugify: phase code → review
+add-slugify: phase implement → review
 $ specworks review --change add-slugify --base main
 ...
 0 drift candidates
@@ -187,9 +200,9 @@ A read-only report; every failure would name the phase that fixes it:
 
 ```
 $ specworks validate --change add-slugify --base main
-Completeness (5/5)
+Completeness (7/7)
   ...
-Correctness (6/6)
+Correctness (8/8)
   ...
 Coherence (3/3)
   ...

@@ -10,7 +10,8 @@ specworks new NAME [--module MODULE] [--json]
 ```
 
 The name is kebab-case. `archive` is reserved, and the name of a closed or
-abandoned change stays taken.
+abandoned change stays taken. Without `--json` it prints
+`created spec/changes/<name>`.
 
 ```console
 $ specworks new add-short-links --json
@@ -35,7 +36,7 @@ command.
 
 Active changes of the current module, or all modules with `--all`; closed and
 abandoned ones with `--archived`. A leftover copy of an active change that is
-also archived is flagged.
+also archived is flagged (`alsoArchived` in the JSON).
 
 ```text
 specworks list [--all] [--archived] [--json]
@@ -54,7 +55,8 @@ add-short-links                  2026-10-17  closed
 ## `specworks status`
 
 Phase and artifact states (`done`, `ready`, `blocked`, `skipped`) of a change,
-active or archived.
+active or archived. In `implement` it also shows how many tasks of each half
+(`test`, `code`) are done.
 
 ```text
 specworks status --change REF [--json]
@@ -85,7 +87,7 @@ add-short-links (phase: refine)
   "phase": "refine",
   "created": "2026-10-17T19:58:47",
   "skipSpecs": true,
-  "phases": ["refine", "specify", "design", "test", "code", "review", "validate", "close", "done"],
+  "phases": ["refine", "specify", "design", "implement", "review", "validate", "close", "done"],
   "artifacts": [
     { "id": "refinement", "phase": "refine", "generates": "refinement.md", "status": "ready", "requires": [], "optional": true },
     { "id": "proposal", "phase": "specify", "generates": "proposal.md", "status": "ready", "requires": ["refinement"], "optional": false },
@@ -97,6 +99,18 @@ add-short-links (phase: refine)
   ]
 }
 ```
+
+**In implement**
+
+```console
+$ specworks status --change add-short-links
+add-short-links (phase: implement): test 3/3, code 1/3
+  [ done  ] refinement.md
+  ...
+```
+
+Its JSON has `"halves": {"test": {"done": 3, "total": 3}, "code": {"done": 1, "total": 3}}`;
+in any other phase there is no `halves`.
 
 **Archived**
 
@@ -119,8 +133,11 @@ Its JSON has `"archived": true` and the archive `path`.
 
 ## `specworks phase`
 
-Move a change to another phase, **unchecked**. `done` is refused: only
-`specworks close` sets it.
+Move a change to another phase, **unchecked**. The phases are `refine`,
+`specify`, `design`, `implement`, `review`, `validate` and `close`; `test` and
+`code` are the two halves of `implement`, not phases, and `done` is refused:
+only `specworks close` sets it. `--change` is required (the old order,
+`phase REF PHASE`, is refused with the corrected command).
 
 ```text
 specworks phase TO --change REF [--json]
@@ -131,6 +148,10 @@ $ specworks phase specify --change add-short-links
 add-short-links: phase → specify
 $ specworks phase done --change tidy-store-internals
 error: a change becomes done only through `specworks close`, which merges its specs and archives it
+$ specworks phase test --change add-short-links
+error: 'test' is not a phase: `test` and `code` are the halves of `implement`
+$ specworks phase add-short-links specify
+error: give the change with --change, like `specworks start` and `specworks gate`: specworks phase specify --change add-short-links
 ```
 
 **Used by**: [/specworks-specify](Skills-Specify) (enter specify), [/specworks-review](Skills-Review)
@@ -148,10 +169,15 @@ requirements' fingerprints in `.change.yaml`.
 specworks start PHASE --change REF [--no-run] [--base BRANCH] [--fresh] [--json]
 ```
 
+`PHASE` is one of `refine`, `specify`, `design`, `implement`, `review`,
+`validate`, `close`. Starting `implement` needs `gate design` to pass (and
+`gate specify` before it, when coming from `specify`); starting `review` runs
+`gate test` and `gate code`, the two halves of `implement`.
+
 **Blocked**
 
 ```console
-$ specworks start test --change add-short-links
+$ specworks start implement --change add-short-links
 gate specify:
 [ok  ] specs and tasks are valid (specworks check)
 [ok  ] specworks check has no warnings
@@ -208,7 +234,9 @@ add-short-links: phase specify → design
 
 ```console
 $ specworks start done --change tidy-store-internals
-error: cannot start 'done'; phases are refine, specify, design, test, code, review, validate, close (`specworks close` finishes a change)
+error: cannot start 'done'; phases are refine, specify, design, implement, review, validate, close (`specworks close` finishes a change)
+$ specworks start test --change tidy-store-internals
+error: cannot start 'test' is not a phase: `test` and `code` are the halves of `implement`; start `implement`
 ```
 
 **Used by**: every phase skill from design on, as its first step.

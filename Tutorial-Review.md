@@ -142,7 +142,7 @@ Base: `main`
 ## Findings
 
 - [ ] R1 **test-gap** AC-LINK-001.3 tests only `ftp://` and `not a url`; `shorten("https://")` (no host) returns a code, although design.md (URL validation) requires a non-empty host (`src/shortlink/store.py:24`)
-  - **Decision**: back to test: add `"https://"` and `"http:///path"` to the AC-LINK-001.3 cases; then code: check `netloc` as design.md says. Agreed with the user.
+  - **Decision**: back to implement: test: add `"https://"` and `"http:///path"` to the AC-LINK-001.3 cases; code: check `netloc` as design.md says. Agreed with the user.
 
 ## Changed files without tags
 
@@ -150,7 +150,7 @@ Base: `main`
 
 ## Summary
 
-One test gap: hostless URLs are accepted. Sent back to test, then code.
+One test gap: hostless URLs are accepted. Sent back to implement (test and code halves).
 ```
 
 An open finding fails the plain gate; `--allow-open` (used inside a build)
@@ -179,7 +179,7 @@ gate review: passed
 
 ```console
 $ specworks cycle --change add-short-links
-R1 test-gap -> test
+R1 test-gap -> implement
 next cycle: test -> code -> review
 ```
 
@@ -200,10 +200,10 @@ next cycle: test -> code -> review
       "id": "R1",
       "type": "test-gap",
       "text": "**test-gap** AC-LINK-001.3 tests only `ftp://` and `not a url`; ...",
-      "phase": "test"
+      "phase": "implement"
     }
   ],
-  "startAt": "test",
+  "startAt": "implement",
   "phases": ["test", "code", "review"],
   "handOver": null
 }
@@ -212,9 +212,10 @@ next cycle: test -> code -> review
 > [!TIP]
 > **How the output feeds the skill**
 >
-> `/specworks-build` shows the open findings and asks "Start cycle 2 from test:
-> test → code → review?". On yes, it runs the `startAt` phase's skill, which
-> moves the change back with `specworks start test`. `handOver` would be
+> `/specworks-build` shows the open findings and asks "Start cycle 2: implement
+> (test | code) → review? (yes/no)". On yes, it runs the cycle's steps (here both
+> halves of implement, then review), the first of which moves the change back with
+> `specworks start` at `startAt`. `handOver` would be
 > `/specworks-specify` for a spec finding: the build stops there.
 
 ## How `cycle` routes other findings

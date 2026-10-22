@@ -4,10 +4,16 @@
 
 Print the specworks version.
 
+```text
+specworks version
+```
+
 ```console
 $ specworks version
 0.1.0
 ```
+
+`version`, `init`, `skills` and `update` print text only: they have no `--json`.
 
 ## `specworks init`
 
@@ -30,7 +36,11 @@ specworks init [PATH] [--dir NAME] [--name NAME] [--diagram-theme THEME]
 | `--no-skills` | | do not install agent skills |
 
 Run under an existing project, `init` creates a module and links it to its
-parent (unless `--no-link`).
+parent (unless `--no-link`); the module is named after its folder, or
+`parent/child` when nested. Inside a project it refuses a second `--dir` name
+and a folder that already holds a module. The skills are installed once, at
+the workspace root, and shared by the modules. A `--diagram-theme` that cannot
+be applied (for a module, the theme is the workspace's) prints a note.
 
 ```console
 $ specworks init --dir spec --tools claude
@@ -38,10 +48,12 @@ created spec.yml
 ready   spec/changes/
 tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
+skill   .claude/skills/specworks-baseline/SKILL.md
 skill   .claude/skills/specworks-build/SKILL.md
 skill   .claude/skills/specworks-close/SKILL.md
 skill   .claude/skills/specworks-code/SKILL.md
 skill   .claude/skills/specworks-design/SKILL.md
+skill   .claude/skills/specworks-done/SKILL.md
 skill   .claude/skills/specworks-refine/SKILL.md
 skill   .claude/skills/specworks-review/SKILL.md
 skill   .claude/skills/specworks-specify/SKILL.md
@@ -67,6 +79,28 @@ tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
 ...
 skill   .claude/skills/specworks-validate/SKILL.md
+```
+
+## `specworks update`
+
+Bring the installed skills up to date after upgrading specworks
+(`uv tool upgrade specworks`). It keeps the tools already installed (`auto`
+when there are none), rewrites only the skill files that differ, and removes
+skills specworks no longer ships. Run from a module, it updates the workspace
+root's skills. [`context`](#specworks-context) warns when they are out of date.
+
+```text
+specworks update [--tools auto|all|claude,copilot]
+```
+
+```console
+$ specworks update
+tools   Claude Code
+updated .claude/skills/specworks-design/SKILL.md
+removed .claude/skills/specworks-propose
+$ specworks update
+tools   Claude Code
+skills up to date
 ```
 
 ## `specworks context`
@@ -95,7 +129,12 @@ capabilities:
   qr                       src/shortlink/qr
 changes:
   add-qr-codes             design
+skills:  current
 ```
+
+When an installed skill differs from the one this version ships, the last
+lines are `skills:  outdated (1 files)` and
+`skills out of date: run specworks update`.
 
 **JSON**
 
@@ -129,7 +168,8 @@ changes:
       "deltaPath": "specs/links/spec.md"
     }
   ],
-  "changes": []
+  "changes": [],
+  "skills": { "state": "current", "files": [] }
 }
 ```
 
@@ -142,6 +182,7 @@ changes:
 | `modules`, `missingModules` | every module; modules listed by a parent but not checked out |
 | `capabilities` | every capability of the workspace: code `path`, `docsPath`, `hasSpec`, `prefix`, `deltaPath` |
 | `changes` | active changes (all modules with `--all`) |
+| `skills` | the installed skills: `state` is `current`, `outdated` or `none`; `files` lists each one that differs, with the `reason` (`changed`, ...) |
 
 **Used by**: every skill, first step ([0. Set up the project](Tutorial-Setup)).
 
@@ -168,6 +209,14 @@ The parent's config gets:
 ```yaml
 modules:
   analytics: services/analytics
+```
+
+`module add` refuses a folder outside the project, a folder whose config has
+another name than the project's, and a folder around a module that exists.
+
+```console
+$ specworks module add /tmp/outside
+error: /tmp/outside must be a folder inside /work/shortlink
 ```
 
 From inside the module, `context` shows it as current and inherits the

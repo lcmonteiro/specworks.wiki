@@ -17,7 +17,7 @@ flowchart TD
     H --> I["instructions tasks → tasks.md"]
     I --> J["check, trace --write, gate specify"]
     J -->|NOT passed| I
-    J -->|passed| K["stop: suggest /specworks-design"]
+    J -->|passed| K["stop: numbered next steps,<br/>/specworks-build recommended"]
 ```
 
 | Step | Command | Output used for |
@@ -28,9 +28,9 @@ flowchart TD
 | 4. Delta specs | `specworks instructions specs --json`, then `specworks check` | `capabilities[].deltaPath/prefix/nextId`; errors to fix |
 | 5. Confirm | (a table shown to you; **stop and wait**) | your corrections |
 | 6. Design | `specworks instructions design --json`; `specworks diagrams` | whether a design is worth writing; SVGs |
-| 7. Tasks | `specworks instructions tasks --json` | rules for tasks |
+| 7. Tasks | `specworks instructions tasks --json` | rules for tasks, including the `[test]` / `[code]` markers |
 | 8. Validate | `specworks check`, `specworks trace --write`, `specworks gate specify` | must pass |
-| 9. Report | `specworks status` | summary |
+| 9. Report | `specworks status` | summary: "The plan is ready for review.", then the next steps |
 
 ## Where things go, and which ID comes next
 
@@ -96,7 +96,7 @@ omitted here):
 Its Capabilities section is the contract for the next step: every capability
 listed there gets a delta spec.
 
-[`proposal.md`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/proposal.md):
+[`proposal.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/proposal.md):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/proposal.md -->
 ```markdown
@@ -162,7 +162,7 @@ add-short-links: INVALID (2 errors, 1 warnings)
 
 The corrected spec, with error and edge cases as their own criteria:
 
-[`specs/links/spec.md`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/specs/links/spec.md):
+[`specs/links/spec.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/specs/links/spec.md):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/specs/links/spec.md -->
 ```markdown
@@ -228,7 +228,7 @@ links       REQ-LINK-001 Shorten a URL (ADDED)   AC-LINK-001.1 A valid URL gets 
                                                  AC-LINK-001.3 A URL that is not http(s) is rejected
 links       REQ-LINK-002 Resolve a code (ADDED)  AC-LINK-002.1 A known code resolves
                                                  AC-LINK-002.2 An unknown code is rejected
-Are these the right requirements and acceptance criteria? Design and tasks are built on them.
+Are these the right requirements and acceptance criteria? (yes/no)
 ```
 
 ## The design notes and a diagram
@@ -238,7 +238,7 @@ change, a new pattern or dependency, a data model or API change, a risk, or a
 real ambiguity. Here the API is new, so it is written, with the Decisions;
 `## Interfaces` is left for the design phase. A diagram in D2:
 
-[`diagrams/shorten-flow.d2`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/diagrams/shorten-flow.d2):
+[`diagrams/shorten-flow.d2`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/diagrams/shorten-flow.d2):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/diagrams/shorten-flow.d2 -->
 ```
@@ -280,10 +280,24 @@ The rules from `specworks instructions tasks`:
 - Every task says how to verify it: a test, a command or an observable
   result.
 - Interfaces, then tests, then behaviour: in each group, first the task
-  that adds or extends the API as stubs (the design phase), then the
-  failing tests for its acceptance criteria (tagged `@ac <AC-ID>`), then
-  the implementation tasks (tagged `@req <REQ-ID>`). ...
+  that adds or extends the API as stubs (the design phase, no marker),
+  then the failing tests for its acceptance criteria (tagged
+  `@ac <AC-ID>`), then the implementation tasks (tagged `@req <REQ-ID>`).
+  Do not push testing or docs into a final group.
+- Mark each task of the implement phase with its half, right after the
+  number: `- [ ] 1.2 [test] ...` for the tests, `- [ ] 1.3 [code] ...`
+  for the code. The two halves run in parallel and each sees only the
+  specs and design, so a `[code]` task never depends on a `[test]` task.
+  `specworks check` warns when criteria have no `[test]` task or
+  requirements no `[code]` task.
+- ...
 ```
+
+Implement has two halves, so each implement task carries its half: the stub
+task (1.1) has no marker and belongs to the design phase, `[test]` tasks to the
+test half, `[code]` tasks to the code half. The code tasks verify against the
+spec's examples, not against the tests, because the two halves do not wait for
+each other.
 
 ```markdown
 # Tasks: add-short-links
@@ -291,14 +305,14 @@ The rules from `specworks instructions tasks`:
 ## 1. Shorten
 
 - [ ] 1.1 Add `LinkStore.shorten` and `InvalidUrl` as stubs (REQ-LINK-001); verify the existing tests pass
-- [ ] 1.2 Write failing tests for AC-LINK-001.1, AC-LINK-001.2 tagged `@ac`; verify they fail on the stub
-- [ ] 1.3 Implement `shorten` (REQ-LINK-001) tagged `@req`; verify the 1.2 tests pass
+- [ ] 1.2 [test] Write failing tests for AC-LINK-001.1, AC-LINK-001.2 tagged `@ac`; verify they fail on the stub
+- [ ] 1.3 [code] Implement `shorten` (REQ-LINK-001) tagged `@req`; verify the 6-character code and the same code for the same URL
 
 ## 2. Resolve
 
 - [ ] 2.1 Add `LinkStore.resolve` and `UnknownCode` as stubs (REQ-LINK-002); verify the existing tests pass
-- [ ] 2.2 Write failing tests for AC-LINK-002.1, AC-LINK-002.2 tagged `@ac`; verify they fail on the stub
-- [ ] 2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass
+- [ ] 2.2 [test] Write failing tests for AC-LINK-002.1, AC-LINK-002.2 tagged `@ac`; verify they fail on the stub
+- [ ] 2.3 [code] Implement `resolve` (REQ-LINK-002) tagged `@req`; verify a known code resolves and an unknown one is rejected
 ```
 
 > [!IMPORTANT]
@@ -343,6 +357,19 @@ gate specify: passed
 > **How the output feeds the skill**
 >
 > At this phase the Tests and Code columns are empty and the gaps are expected:
-> they are exactly what the test and code phases will fill. `gate specify:
-> passed` is the condition for suggesting `/specworks-design add-short-links`; it
-> is also the first thing the design skill checks.
+> they are exactly what the test and code halves will fill. `gate specify:
+> passed` is the condition for the closing next steps; it is also the first
+> thing the design skill checks.
+
+The skill reports "The plan is ready for review." and ends with the next steps
+as numbered options, one marked `(recommended)`:
+
+```text
+1. /specworks-build add-short-links (recommended): design, test, code and review in one run
+2. /specworks-design add-short-links: one phase at a time, starting with the API as stubs
+3. Stop here
+```
+
+The rest of this tutorial takes the second option, one phase at a time, so each
+step can be seen; [Build cycle](Tutorial-Build-Cycle) shows what
+`/specworks-build` does with the same steps.

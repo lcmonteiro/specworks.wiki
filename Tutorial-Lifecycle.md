@@ -55,7 +55,7 @@ add-link-expiry                  2026-10-17  closed
 add-short-links                  2026-10-17  closed
 ```
 
-[`archive/2026-10-17-add-custom-codes/.change.yaml`](https://github.com/lcmonteiro/specworks/blob/main/examples/shortlink/spec/changes/archive/2026-10-17-add-custom-codes/.change.yaml):
+[`archive/2026-10-17-add-custom-codes/.change.yaml`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-custom-codes/.change.yaml):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-custom-codes/.change.yaml -->
 ```yaml

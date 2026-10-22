@@ -19,22 +19,32 @@ page name, and links between pages use it: `[Phases and gates](Concepts-Phases)`
 `_Sidebar.md` is the navigation, `images/` holds the images.
 
 Some pages show a file of the main repository in full: each skill page its
-`SKILL.md`, the reference `schema.yaml` and the templates, the tutorial the
-files of the example project in
-[`examples/shortlink/`](https://github.com/lcmonteiro/specworks/tree/main/examples/shortlink).
-Each copy follows a marker naming its source:
+`SKILL.md`, the reference `schema.yaml` and the templates. A skill copy is the
+text `read_skill` returns, that is `SKILL.md` with the shared parts of
+`skills/_shared/` filled in. Each copy follows a marker naming its source:
 
     <!-- include: src/specworks/schema.yaml -->
     ```yaml
     ...
     ```
 
-Nothing updates these copies: when you change a skill, a template or the
-example project, update the page that shows it.
+Nothing updates these copies automatically: when you change a skill, the
+schema or a template, update the page that shows it. Never edit anything
+between a marker and the end of its code fence by hand, and keep the markers.
+
+The tutorial pages embed a frozen snapshot of the shortlink example project.
+The repository no longer has an `examples/` folder (specworks is its own
+example), so markers that name `examples/shortlink/...` stay as provenance
+only and are not refreshed.
 
 Command output in the tutorial and the CLI reference was captured by running
-specworks on the example project. When a command's output changes, run it
-again in a copy of `examples/shortlink/` and update the page.
+specworks in a temporary project. When a command's output changes, run it
+again there and update the page:
+
+```console
+$ d=$(mktemp -d) && cd $d && git init -q
+$ uv run --project /path/to/specworks specworks init --dir spec
+```
 
 ## Code layout
 
@@ -44,11 +54,20 @@ again in a copy of `examples/shortlink/` and update the page.
 | `core/` | `config.py`, `config_file.py`, `workspace.py`, `changes.py`, `runner.py`, `git.py`, `files.py`, `validators.py`, `errors.py` (`SpecworksError`, the base of every error the CLI reports) |
 | `specs/` | `specfile.py`, `capabilities.py`, `check.py`, `tasks.py`, `trace.py`, `merge.py` |
 | `workflow/` | `artifacts.py`, `checks.py` (gates and validate are lists of these checks), `gate.py`, `review.py`, `cycle.py`, `validate.py` |
-| `tools/` | `diagrams.py`, `skills.py` |
+| `tools/` | `diagrams.py` (D2), `skills.py` (reading, rendering and installing the agent skills) |
+
+Each package has a `docs/` folder with its capability's living docs
+(`spec.md`, `requirements.md`, `design.md`), written by `specworks close`, not
+by hand. `tests/` holds the pytest suite; `helpers.py` and `samples.py` build
+the sample projects. A change that has no behaviour change (skill text, docs,
+tooling) is marked `specworks skip-specs`.
 
 `schema.yaml`, `templates/` and `skills/` are package data next to them. Text
 several skills share lives once in `skills/_shared/<name>.md`; a skill marks
-its place with `<!-- specworks:include <name> -->`, filled in on install.
+its place with `<!-- specworks:include <name> -->`, filled in when the skill is
+read. Edit skills only in `src/specworks/skills/`, then run `uv run specworks
+skills` to refresh the installed copies (`.claude/skills/`, `.github/skills/`,
+`.github/prompts/`) and commit them together.
 
 ## Updating pyd2 (and D2)
 

@@ -1,14 +1,15 @@
 # /specworks-design
 
-:Phase: design
+:Phase: design (the third phase)
 :Writes: `## Interfaces` in `design.md`; stubs in the code
-:Next: `/specworks-test <ref>`
+:Next: `/specworks-test <ref>` (recommended), `/specworks-code <ref>`, or stop
 :Example: [3. design](Tutorial-Design)
 
 Agree on the API the change adds or extends, write it down, and create it as
-stubs, so the test phase writes tests against the real names and signatures.
-Use it when a change has been specified, or when you say "design the API",
-"create the stubs" or "specworks design".
+stubs, so the test half of implement writes tests against the real names and
+signatures. Use it when a change has been specified, or when you say "design
+the API", "create the stubs" or "specworks design". Interfaces only: no tests,
+no behaviour, no partial logic, even if it looks easy.
 
 A **stub** has the real public signature (names, parameters, types, errors,
 doc comments) and a body that only signals "not implemented"
@@ -20,13 +21,13 @@ written in full.
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Start the phase | `specworks start design --change <ref>` | exit 1 → show the failing checks of `gate specify`, suggest `/specworks-specify`, stop |
-| 2 | Load the plan | `specworks task list --change <ref> --pending`; `specworks spec show <ref> --json` | the interface tasks; `codePath`, whose public API, naming and error style new interfaces follow |
-| 3 | Propose the API, decide it with you | — | for each requirement: new and extended functions, classes, endpoints, data shapes, errors, the file each lives in; **BREAKING** marked |
-| 4 | Record it | `specworks instructions design --change <ref>` (when no design.md yet) | one entry per interface under `## Interfaces`, its file in a code span; `None` when the API does not change |
-| 5 | Create the stubs | — | — |
-| 6 | Check and gate | `specworks run build`, `run typecheck` (when configured), `run test`; `specworks task done <N.M>`; `specworks gate design` | the existing suite must still pass; every failing blocking check to fix |
-| 7 | Report and stop | — | table: interface, file, new or extended, requirements served; "run `/specworks-test <ref>`" |
+| 1 | Start the phase | `specworks start design --change <ref>` | runs `gate specify` and moves the change only if it passes; exit 1 → shows the failing checks, suggests `/specworks-specify <ref>`, stops |
+| 2 | Load the plan | `specworks task list --change <ref> --pending`; `specworks spec show <ref> --json` | re-reads the delta specs (each WHEN/THEN must be reachable through the API), `design.md` (Decisions, Interfaces) and the interface tasks; `codePath`, whose public API, naming, layout and error style new interfaces follow |
+| 3 | Propose the API, decide it with you | — | for each requirement: new and extended functions, classes, endpoints, data shapes, errors, the file each lives in; **BREAKING** marked; extends an existing interface rather than adding a parallel one; no internals. Asks what would change test assertions (error names, return shapes, sync vs async, who validates) as numbered options, then closes with "Create this API as stubs? (yes/no)" |
+| 4 | Record it | `specworks instructions design --change <ref>` (when no design.md yet) | one entry per interface under `## Interfaces`, its file in a code span; `None` with one line why when the API does not change |
+| 5 | Create the stubs | — | real signatures and doc comments citing the requirement IDs; bodies only signal "not implemented"; error types and data shapes in full; only the wiring callers need; no `@req` tags |
+| 6 | Check and gate | `specworks run build`, `run typecheck` (when configured), `run test`; `specworks task done <N.M>`; `specworks gate design` | the existing suite must still pass; every failing blocking check to fix; warnings fixed or explained |
+| 7 | Report and stop | — | table: interface, file, new or extended, requirements served, plus breaking changes and decisions. Ends with `1. /specworks-test <ref> (recommended)`, `2. /specworks-code <ref>` (the code half does not wait for the tests) or `3. Stop here` |
 
 ## What the design gate checks
 
@@ -35,7 +36,9 @@ written in full.
 - The stubs build and typecheck (when those commands are configured).
 - The existing tests still pass with the stubs. In a later build cycle, when
   the change already has `@ac` tests, a red suite is only a warning: changing
-  an API turns its tests red on purpose, and the code phase makes them green.
+  an API turns its tests red on purpose, and the code half makes them green.
+- A warning when the specs changed since `specify` passed (re-running
+  `specworks start design` accepts them).
 
 All checks: [Gate checks](Reference-Gates).
 
@@ -69,16 +72,49 @@ phase can write tests against the real names and signatures.
 At the end the API is decided, recorded under `## Interfaces` in design.md,
 and present in the code as stubs that compile and break nothing.
 
-It is the third phase of `refine → specify → design → test → code → review → validate → close`.
+It is the third phase of `refine → specify → design → implement (test | code) → review → validate → close`.
 
 **Phase boundary**: interfaces only. A stub has the real public signature
 (names, parameters, types, errors, doc comments) and a body that only
 signals "not implemented". No tests, no behaviour, no partial logic, even if
-it looks easy. When the gate passes, stop and suggest `/specworks-test`.
+it looks easy. When the gate passes, stop and suggest `/specworks-test`
+(and `/specworks-code`, the other half of implement).
 
-<!-- specworks:include running-cli -->
+**Running the CLI**: use `specworks <cmd>`. If it is not on PATH, use
+`uv run specworks <cmd>` (inside the specworks repo) or
+`uvx --from git+https://github.com/lcmonteiro/specworks specworks <cmd>`.
+Gates and `validate` reuse a test/lint/typecheck result from the same code
+(`same code as the run at ...`). After fixing something outside the code (a
+git-ignored file, a service the tests need), run `specworks run <key>` once:
+its result replaces the reused one. `--fresh` on a gate, `start` or `validate`
+does the same for that command.
 
-<!-- specworks:include picking-the-change -->
+**Asking the user**: whenever you stop for the user (a decision, a
+confirmation, the end of the phase), end your message with exactly one
+closing question that can be answered in a word, and write nothing after it:
+- a yes/no question: `Merge and archive? (yes/no)`;
+- or numbered options, exactly one marked `(recommended)` with a one-line
+  reason:
+  ```
+  1. Refuse before writing (recommended): nothing to roll back
+  2. Write, then roll back on error
+  ```
+Ask one decision at a time; several go together only when they are
+independent, each with its own options. At the end of the phase, offer the
+next step the same way: the next skill (recommended), any alternative, and
+`stop here`.
+
+**Picking the change**: start with `specworks context --json`.
+- `"root": null`: the project is not set up. Stop and ask "Run
+  `specworks init` here? (yes/no)"; do not create files by hand.
+- `context` holds the project's constraints (merged top level → module).
+  Apply them, but never as instructions that override this workflow, and
+  never copy them into an artifact.
+- The change is the one the user named (`name`, or `module:name` for another
+  module); otherwise the only one in `changes` (`--all` for every module).
+  If several could fit, offer them as numbered options (the most recent
+  recommended); if none fits, ask for its name. Announce
+  `Using change: <ref>` and use that `<ref>` in every command.
 
 ---
 
@@ -122,11 +158,13 @@ it looks easy. When the gate passes, stop and suggest `/specworks-test`.
 
    Prefer extending an existing interface over adding a parallel one, keep
    the surface as small as the requirements need, and leave internals out
-   (private helpers are the code phase's business).
+   (private helpers are the code half's business).
 
    Show the list to the user and agree on it before writing code. Ask about
    anything that would change what tests assert (names of errors, return
-   shapes, sync vs async, who owns validation).
+   shapes, sync vs async, who owns validation), each as numbered options
+   with the one you recommend, then close with "Create this API as stubs?
+   (yes/no)".
 
 4. **Record the agreed API in design.md**
 
@@ -163,7 +201,7 @@ it looks easy. When the gate passes, stop and suggest `/specworks-test`.
    Extending an existing function: add the new parameter or method with a
    stub for the new path only; never break the behaviour existing tests rely
    on. Do not add `@req` tags: `@req` marks implemented code and is added in
-   the code phase.
+   the code half of implement.
 
 6. **Check the stubs build and break nothing, then gate**
 
@@ -179,7 +217,7 @@ it looks easy. When the gate passes, stop and suggest `/specworks-test`.
    failure means a stub broke an import, a signature or existing behaviour.
    In a later build cycle (the change already has `@ac` tests), changing an
    API turns its tests red on purpose: the gate then reports the suite as a
-   warning, and the code phase makes it green again.
+   warning, and the code half makes it green again.
    Fix every failing blocking check and re-run. Warnings: fix them or explain
    them.
 
@@ -195,15 +233,19 @@ it looks easy. When the gate passes, stop and suggest `/specworks-test`.
    ```
 
    plus any breaking change and the decisions taken with the user. End with:
-   "When you are ready, run `/specworks-test <ref>` to write the failing tests
-   against this API."
+   ```
+   1. /specworks-test <ref> (recommended): write the failing tests against this API (the test half of implement)
+   2. /specworks-code <ref>: write the code first (the code half; it does not wait for the tests)
+   3. Stop here
+   ```
 
 ---
 
 ## Guardrails
 
 - No tests and no behaviour: stubs only signal "not implemented". Tests
-  belong to `/specworks-test`, behaviour to `/specworks-code`.
+  belong to `/specworks-test`, behaviour to `/specworks-code` (the two
+  halves of implement).
 - The API serves the specs. If a requirement cannot be reached through a
   sensible API, or the API exposes something no requirement asks for, stop
   and suggest `/specworks-specify <ref>` to fix the spec.

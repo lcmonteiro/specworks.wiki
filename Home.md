@@ -5,11 +5,12 @@
 CLI that checks every step:
 
 ```text
-refine → specify → design → test → code → review → validate → close
+refine → specify → design → implement (test | code) → review → validate → close
 ```
 
 ![specworks workflow: solid arrows move forward when a phase's gate passes, dashed arrows go back](images/workflow.svg)
 
+Implement has two halves, `test` and `code`, that can run in parallel.
 Every requirement gets an ID (`REQ-LINK-001`), every acceptance criterion a
 test tagged `@ac AC-LINK-001.1`, every implementation a tag `@req REQ-LINK-001`.
 The CLI follows those links from spec to test to code, and a phase only ends

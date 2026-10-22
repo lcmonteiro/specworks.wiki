@@ -1,23 +1,25 @@
 # /specworks-validate
 
-:Phase: validate
+:Phase: validate (the sixth phase)
 :Writes: nothing (only the phase marker)
-:Next: `/specworks-close <ref>` on PASS; the earliest phase to go back to on FAIL
+:Next: on PASS `/specworks-close <ref>` (recommended) or stop; on FAIL the earliest phase to go back to, or stop
 :Example: [8. validate](Tutorial-Validate)
 
 A final, read-only pass/fail check that the change is complete, correct and
 coherent, with every failure pointing to the phase that fixes it. Use it when
 a change has been reviewed, or when you say "validate the change" or "is the
-change ready to close".
+change ready to close". The CLI checks what can be measured; the skill checks
+what needs reading. To validate and close in one run, use
+[/specworks-done](Skills-Done).
 
 ## Steps
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Start the phase | `specworks start validate --change <ref> [--base <branch>]` | `gate review` (and earlier gates left behind); exit 1 → verdict FAIL, suggest the failed gate's skill, stop |
-| 2 | Measurable checks | `specworks validate --change <ref> --json` | `verdict`; per check `ok`, `blocking`, `group`, `fix`; `goBackTo` |
-| 3 | Reading checks (read-only) | `git diff <base>...HEAD`; `specworks trace --change <ref> --json` | sampled `@req` code and `@ac` tests per requirement |
-| 4 | Verdict and stop | — | PASS → "run `/specworks-close <ref>`"; FAIL → critical issues grouped by phase, earliest one suggested |
+| 1 | Start the phase | `specworks start validate --change <ref> [--base <branch>]` | `gate review` (and earlier gates left behind); exit 1 → verdict FAIL: shows the failing checks, offers the skill of the failed gate's phase (`/specworks-review` for `gate review`) or "Stop here", and stops |
+| 2 | Measurable checks | `specworks validate --change <ref> --json` | runs the project's test, lint and typecheck; `verdict`; per check `ok`, `blocking`, `group`, `fix`; `goBackTo` |
+| 3 | Reading checks (read-only) | `git diff <base>...HEAD`; `specworks trace --change <ref> --json` | sampled `@req` code and `@ac` tests per requirement; each problem CRITICAL (spec not met, or a check unreliable) or WARNING, with the file and the fixing phase |
+| 4 | Verdict and stop | — | PASS → "Ready to close." with `1. /specworks-close <ref> (recommended)` or `2. Stop here`; FAIL → critical issues grouped by phase, the earliest offered as the recommended option (e.g. `specworks phase implement`, then `/specworks-code`) or stop; warnings are listed but do not block |
 
 ## The report
 
@@ -46,6 +48,7 @@ Every check, with its group and `fix`: [Validate checks](Reference-Validate).
   can only add issues.
 - Every issue names the check or file and the phase that fixes it; taste is
   not reported.
+- Artifacts are re-read from disk; you may have changed them since review.
 
 ## Source
 
@@ -65,7 +68,7 @@ to close. The CLI checks what can be measured; you check what needs reading.
 The result is a clear PASS or FAIL, and every failure says which phase fixes
 it.
 
-It is the seventh phase of `refine → specify → design → test → code → review → validate → close`.
+It is the sixth phase of `refine → specify → design → implement (test | code) → review → validate → close`.
 
 **Phase boundary**: read-only. Do not edit code, tests, specs, tasks, design or
 review.md, and do not fix what you find, even when it is a one-line fix: report
@@ -73,9 +76,41 @@ it and point to the phase that owns it. The only write allowed is moving the
 change's phase marker. On PASS suggest `/specworks-close`; on FAIL, the phase to
 go back to.
 
-<!-- specworks:include running-cli -->
+**Running the CLI**: use `specworks <cmd>`. If it is not on PATH, use
+`uv run specworks <cmd>` (inside the specworks repo) or
+`uvx --from git+https://github.com/lcmonteiro/specworks specworks <cmd>`.
+Gates and `validate` reuse a test/lint/typecheck result from the same code
+(`same code as the run at ...`). After fixing something outside the code (a
+git-ignored file, a service the tests need), run `specworks run <key>` once:
+its result replaces the reused one. `--fresh` on a gate, `start` or `validate`
+does the same for that command.
 
-<!-- specworks:include picking-the-change -->
+**Asking the user**: whenever you stop for the user (a decision, a
+confirmation, the end of the phase), end your message with exactly one
+closing question that can be answered in a word, and write nothing after it:
+- a yes/no question: `Merge and archive? (yes/no)`;
+- or numbered options, exactly one marked `(recommended)` with a one-line
+  reason:
+  ```
+  1. Refuse before writing (recommended): nothing to roll back
+  2. Write, then roll back on error
+  ```
+Ask one decision at a time; several go together only when they are
+independent, each with its own options. At the end of the phase, offer the
+next step the same way: the next skill (recommended), any alternative, and
+`stop here`.
+
+**Picking the change**: start with `specworks context --json`.
+- `"root": null`: the project is not set up. Stop and ask "Run
+  `specworks init` here? (yes/no)"; do not create files by hand.
+- `context` holds the project's constraints (merged top level → module).
+  Apply them, but never as instructions that override this workflow, and
+  never copy them into an artifact.
+- The change is the one the user named (`name`, or `module:name` for another
+  module); otherwise the only one in `changes` (`--all` for every module).
+  If several could fit, offer them as numbered options (the most recent
+  recommended); if none fits, ask for its name. Announce
+  `Using change: <ref>` and use that `<ref>` in every command.
 
 ---
 
@@ -89,8 +124,9 @@ go back to.
    ```
    It runs `gate review` (and the gates of any earlier phase left behind) and
    moves the change to validate only if they pass. If one fails, the verdict
-   is FAIL: show the failing checks, suggest the skill of the failed gate's
-   phase (`/specworks-review <ref>` for `gate review`), and stop.
+   is FAIL: show the failing checks, offer the skill of the failed gate's
+   phase as the recommended next step (`/specworks-review <ref>` for `gate
+   review`) or "Stop here", and stop.
 
 2. **Run the measurable checks**
 
@@ -133,11 +169,12 @@ go back to.
    ```
 
    - **PASS** (no critical issue from the CLI or from your reading): "Ready to
-     close. Run `/specworks-close <ref>` to merge the specs into the living docs
-     and archive the change."
+     close." Then offer `1. /specworks-close <ref> (recommended): merge the
+     specs into the living docs and archive the change` and `2. Stop here`.
    - **FAIL**: list the critical issues grouped by the phase to go back to, and
-     suggest the earliest one (e.g. `specworks phase code --change "<ref>"`, then
-     `/specworks-code <ref>`). Warnings are listed but do not block.
+     offer the earliest one as the recommended option (e.g. `specworks phase
+     implement --change "<ref>"`, then `/specworks-code <ref>`) and "Stop here".
+     Warnings are listed but do not block.
 
 ---
 

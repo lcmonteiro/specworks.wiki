@@ -329,13 +329,14 @@ SVG with the workspace's theme. Each SVG is stamped with a hash of its source
 and the settings, so an outdated one is detected.
 
 ```text
-specworks diagrams (--change REF | --dir FOLDER) [--check] [--force] [--json]
-specworks diagrams --themes
+specworks diagrams (--change REF | --dir FOLDER | --themes) [--check] [--force] [--json]
 ```
+
+Give exactly one of `--change`, `--dir` or `--themes`.
 
 | Option | Meaning |
 |---|---|
-| `--change` / `--dir` | the change's `diagrams/`, or `<FOLDER>/diagrams/` (e.g. a capability's living docs) |
+| `--change` / `--dir` | the change's `diagrams/`, or `<FOLDER>/diagrams/` (e.g. a capability's living docs); `FOLDER` is relative to the workspace root |
 | `--check` | only report missing or outdated SVGs (exit 1 if any); needs no `d2` |
 | `--force` | re-render every diagram, even up-to-date ones |
 | `--themes` | list the themes and the one in use |
@@ -365,6 +366,15 @@ stale     spec/changes/add-qr-codes/diagrams/flow.svg
 $ specworks diagrams --change add-qr-codes
 error     spec/changes/add-qr-codes/diagrams/flow.svg
           d2 failed on flow.d2: /work/shortlink/spec/changes/add-qr-codes/diagrams/flow.d2:1:6: maps must be terminated with }
+```
+
+**Bad folder**
+
+```console
+$ specworks diagrams --dir /tmp
+error: /tmp is outside the workspace
+$ specworks diagrams --dir nothing
+error: no folder nothing in the workspace (--dir is relative to its root)
 ```
 
 **--themes**
