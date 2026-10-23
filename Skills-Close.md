@@ -2,7 +2,7 @@
 
 :Phase: close (the last; the change ends `done`)
 :Writes: the living docs in `<capability path>/<docs_dir>/`; the config for new capabilities
-:Next: commit and open a PR (recommended); after a baseline, `/specworks-baseline <next capability>` (or `/specworks-refine <fix-ref>` for the first waiting bug change when none is left); or stop
+:Next: push the branch and open a PR (asked first); after a baseline, `/specworks-baseline <next capability>` (or `/specworks-refine <fix-ref>` for the first waiting bug change when none is left); or stop
 :Example: [9. close](Tutorial-Close)
 
 Turn what the change decided into the project's lasting truth: the deltas are
@@ -22,7 +22,7 @@ capabilities, the config: no code, tests or delta specs.
 | 3 | Show the merge plan | `specworks close --change <ref> --dry-run --no-run` | per capability: living spec (new or existing), requirements ADDED / MODIFIED / REMOVED. `--no-run` (only with `--dry-run`) skips test, lint and typecheck, which step 1 just ran; step 5 runs them again before anything is written. Asks "Merge and archive? (yes/no)" |
 | 4 | Living design and architecture | `specworks context --json` (`docsPath`); `specworks diagrams --dir <docsPath>` | where to write `design.md`, `architecture.md`, `diagrams/`; done before archiving, because the change folder moves in step 5 |
 | 5 | Merge and archive | `specworks close --change <ref>` | `merged ... -> ...`, `archived -> ...` |
-| 6 | Report and stop | — | docs written, requirements changed, capabilities registered, archive path; suggests committing the living docs, the archive and the code together. After a `baseline-<capability>` change it names the next capability with 0 requirements in `specworks spec list` (`/specworks-baseline <capability>`), or, when none is left, that new work starts with `/specworks-refine`, the waiting `fix-*` changes of suspected bugs first. Ends with numbered options, e.g. `1. Commit and open a PR (recommended)`, `2. /specworks-baseline <next capability>`, `3. Stop here` |
+| 6 | Report and stop | — | docs written, requirements changed, capabilities registered, archive path; the living docs, the archive and the code were committed together by the skill; asks "Push `<branch>`? (yes/no)", pushes with `git push -u origin <branch>` on yes and relays the pull request link the remote prints (or builds one for github.com and gitlab.com). After a `baseline-<capability>` change it names the next capability with 0 requirements in `specworks spec list` (`/specworks-baseline <capability>`), or, when none is left, that new work starts with `/specworks-refine`, the waiting `fix-*` changes of suspected bugs first. Ends with numbered options, e.g. `1. Commit and open a PR (recommended)`, `2. /specworks-baseline <next capability>`, `3. Stop here` |
 
 ## What `specworks close` does
 
@@ -63,7 +63,7 @@ altered structure.
 ---
 name: specworks-close
 description: Close phase of spec-driven development - fold a verified change into the project's living documentation next to the code (spec, requirements index, design, architecture, diagrams), register new capabilities, and archive the change. Use when a specworks change has passed validate and the user wants to finish it, or says "close the change", "archive the change", "merge the specs" or "specworks close".
-allowed-tools: Bash(specworks:*), Bash(uv run specworks:*), Bash(uvx --from git+https://github.com/lcmonteiro/specworks specworks:*), Read, Grep, Glob, Write, Edit
+allowed-tools: Bash(specworks:*), Bash(uv run specworks:*), Bash(uvx --from git+https://github.com/lcmonteiro/specworks specworks:*), Bash(git add:*), Bash(git commit:*), Read, Grep, Glob, Write, Edit
 ---
 
 Close phase: turn what the change decided into the project's lasting truth.
@@ -196,14 +196,24 @@ next step the same way: the next skill (recommended), any alternative, and
    for this change), sets the phase to `done` and moves the change to
    `<dir>/changes/archive/<date>-<name>/`.
 
+**Committing**: once this phase's gate has passed (a phase with no gate: once its
+artifact is written), and before the closing question, commit its work:
+- stage explicit paths only: the change folder and the files this phase wrote
+  or changed; never `git add -A`, and never a whole-folder add;
+- name any unrelated dirty or untracked file in the report and leave it out of
+  the commit;
+- the message follows the project's commit convention when one exists (a commit
+  skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project `context`),
+  otherwise `<ref>: <phase>`, with the ref and the phase in the body or a
+  trailer when the convention allows;
+- never push: only `/specworks-close` and `/specworks-done` offer that.
+
 6. **Report and stop**
 
    Summarize: living docs written per capability (spec, requirements, design,
    architecture, diagrams), requirements added / modified / removed,
-   capabilities registered, and the archive path. Suggest committing the
-   living docs, the archive and the code together, e.g.
-   `git add -A && git commit -m "<change>: close"`, and opening the PR if the
-   project uses them.
+   capabilities registered, and the archive path. The living docs, the archive
+   and the code are already committed together (above).
 
    When the change was a baseline (`baseline-<capability>`), name what is
    next: the next capability with 0 requirements in `specworks spec list`
@@ -211,14 +221,23 @@ next step the same way: the next skill (recommended), any alternative, and
    capability now has a living spec and new work starts with
    `/specworks-refine` (the waiting `fix-*` changes of suspected bugs first).
 
-   End with the next steps as numbered options, for example:
-   ```
-   1. Commit and open a PR (recommended): the living docs, the archive and the code go together
-   2. /specworks-baseline <next capability>: after a baseline, when one is left
-   3. Stop here
-   ```
-   (after the last baseline: `/specworks-refine <fix-ref>` for the first
-   waiting bug change instead of option 2).
+**Pushing**: after the commit, offer to push the change's branch (the checked-out
+one, from `git status`): ask `Push <branch>? (yes/no)`. On yes, run
+`git push -u origin <branch>` (never pre-approved: the user is asked either
+way) and relay the "create a pull request" link the remote prints. When it
+prints none and `origin` is a `github.com` or `gitlab.com` URL, build the link:
+`<repo URL>/pull/new/<branch>` for GitHub,
+`<repo URL>/-/merge_requests/new?merge_request[source_branch]=<branch>` for
+GitLab; otherwise only report the push. On no, say the branch stays local.
+
+Once the push question is answered, end with the next steps as numbered
+options, for example:
+```
+1. /specworks-baseline <next capability> (recommended): after a baseline, when one is left
+2. Stop here
+```
+(after the last baseline: `/specworks-refine <fix-ref>` for the first
+waiting bug change instead of option 1).
 
 ---
 

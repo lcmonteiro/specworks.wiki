@@ -21,7 +21,8 @@ of date: run specworks update` when they are behind).
 
 ## Set up a project
 
-In the project's root folder:
+In the project's root folder, which must be a git repository (`git init`
+if it is not: specworks keeps each change on its own branch):
 
 ```console
 $ specworks init --dir spec --tools claude

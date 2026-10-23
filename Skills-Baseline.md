@@ -203,8 +203,7 @@ next step the same way: the next skill (recommended), any alternative, and
    ```
    Never narrow `commands.test` to hide the failures.
 
-   Otherwise, preferably on a new branch (review compares the branch with
-   its base):
+   Otherwise:
    ```bash
    specworks new "baseline-<capability>" --json
    specworks phase specify --change "baseline-<capability>"
@@ -353,7 +352,6 @@ next step the same way: the next skill (recommended), any alternative, and
   should do is a new change, through `/specworks-refine`.
 - Never edit the living docs (`<path>/<docs_dir>/`) by hand: `close` writes
   them.
-
 ````
 
 </details>

@@ -2,7 +2,7 @@
 
 :Phases: validate → close
 :Writes: what `/specworks-close` writes (the living docs in `<capability path>/<docs_dir>/`, the config for new capabilities, the archive); nothing on FAIL
-:Next: commit code, living docs and archive together; after a `baseline-<capability>`, `/specworks-baseline` for the next capability
+:Next: push the branch and open a PR (asked first); after a `baseline-<capability>`, `/specworks-baseline` for the next capability
 :Example: [8. validate](Tutorial-Validate) and [9. close](Tutorial-Close)
 
 Take a reviewed change (a feature, a fix or a `baseline-<capability>`) through
@@ -40,7 +40,7 @@ flowchart TD
 | 2 | Validate | validate subagent, following `specworks-validate` | starts the phase, runs `specworks validate`, reads what the CLI cannot check; returns the report with `Result: done` (PASS) or `Result: blocked` (FAIL). Changes nothing and asks nothing |
 | 3 | Show the verdict and decide | — | the report as validate lays it out. **FAIL**: stops; lists the critical issues grouped by the phase to go back to, offers the earliest as the recommended option (`specworks phase <phase> --change <ref>`, then `/specworks-<phase> <ref>`) with "Stop here" as the other; nothing is closed. **PASS**: lists any warnings (they do not block) and goes on |
 | 4 | Close | first close subagent, following `specworks-close` | stops before step 4 of close and returns a question. "Register `<name>` in `<module>` at `<code path>`? (yes/no)": the skill asks you, runs `specworks capability add <name> --path <code path> [--module <module>] [--prefix <P>] [--description "..."]` itself, and starts the first subagent again. The merge plan, "Merge and archive? (yes/no)": the skill asks you; on yes it starts the **second** close subagent (merge plan approved), which updates the living design, merges and archives; on no it stops, nothing is written and the change stays in close |
-| 5 | Report and stop | — | one summary for both phases (see below), then close's next steps as numbered options: commit the living docs, the archive and the code together (and open a PR); for a `baseline-<capability>` change, the next capability to baseline or, when every capability has a living spec, the first waiting bug change; plus "Stop here" |
+| 5 | Report and stop | — | one summary for both phases (see below), then close's next steps as numbered options: after the push question ("Push `<branch>`? (yes/no)", with the pull request link on yes), for a `baseline-<capability>` change, the next capability to baseline or, when every capability has a living spec, the first waiting bug change; plus "Stop here" |
 
 In a done run the phases add a fixed line to the subagent's prompt: validate
 ends with the report before the `Result:` line; the first close run stops
@@ -259,11 +259,20 @@ their questions, and write the answers to disk.
    Requirements  +2 added, 1 modified, 0 removed
    Archived   spec/changes/archive/2026-10-19-add-password-reset/
    ```
-   Then end with close's next steps as numbered options: commit the living
-   docs, the archive and the code together (and open a PR), and, for a
-   `baseline-<capability>` change, the next capability to baseline
-   (`/specworks-baseline <capability>`) or, when every capability has a
-   living spec, the first waiting bug change; plus "Stop here".
+
+**Pushing**: after the commit, offer to push the change's branch (the checked-out
+one, from `git status`): ask `Push <branch>? (yes/no)`. On yes, run
+`git push -u origin <branch>` (never pre-approved: the user is asked either
+way) and relay the "create a pull request" link the remote prints. When it
+prints none and `origin` is a `github.com` or `gitlab.com` URL, build the link:
+`<repo URL>/pull/new/<branch>` for GitHub,
+`<repo URL>/-/merge_requests/new?merge_request[source_branch]=<branch>` for
+GitLab; otherwise only report the push. On no, say the branch stays local.
+
+Once the push question is answered, end with close's next steps as numbered
+options: for a `baseline-<capability>` change, the next capability to
+baseline (`/specworks-baseline <capability>`) or, when every capability has
+a living spec, the first waiting bug change; plus "Stop here".
 
 ---
 
@@ -280,7 +289,6 @@ their questions, and write the answers to disk.
   the skills folder filled in: nothing from this conversation.
 - If the user stops after validate, the change stays in `validate`;
   `/specworks-close <ref>` or `/specworks-done <ref>` finishes it later.
-
 ````
 
 </details>

@@ -18,7 +18,9 @@ $ specworks version
 ## `specworks init`
 
 Create `<dir>.yml` and `<dir>/changes/`, link to a parent project, and install
-the agent skills.
+the agent skills. The folder must be inside a git repository (`git init` first):
+`init` stops before writing anything when it is not (``error: <path> is not
+inside a git repository: run `git init` first``), or when git cannot be run.
 
 ```text
 specworks init [PATH] [--dir NAME] [--name NAME] [--diagram-theme THEME]

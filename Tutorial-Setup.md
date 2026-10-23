@@ -197,9 +197,9 @@ links                        REQ-LINK-  0 req  src/shortlink/docs/spec.md
 > - `skills.state: "current"`: the installed skills match this specworks; when
 >   it is not, the skill tells you to run `specworks update`.
 
-The set-up is committed on `main`, and the first change is developed on a
-branch (`git checkout -b add-short-links`): review compares the branch with
-its base.
+The set-up is committed on `main`, and `specworks new add-short-links` puts
+the first change on its own branch, `add-short-links`: review compares the
+branch with its base.
 
 ---
 

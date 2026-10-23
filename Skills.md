@@ -18,8 +18,8 @@ from each output, and its full source.
 | [/specworks-review](Skills-Review) | review | `review.md`; small agreed fixes | `/specworks-validate` |
 | [/specworks-build](Skills-Build) | design → implement (test \| code) → review | everything those phases write; the halves run in parallel | `/specworks-done` |
 | [/specworks-validate](Skills-Validate) | validate | nothing | `/specworks-close` (PASS) or the phase to go back to (FAIL) |
-| [/specworks-close](Skills-Close) | close | living docs; config for new capabilities | commit |
-| [/specworks-done](Skills-Done) | validate → close | what `/specworks-close` writes; nothing on FAIL | commit |
+| [/specworks-close](Skills-Close) | close | living docs; config for new capabilities | push (asked) |
+| [/specworks-done](Skills-Done) | validate → close | what `/specworks-close` writes; nothing on FAIL | push (asked) |
 
 Every skill:
 
@@ -31,4 +31,9 @@ Every skill:
 - enters its phase with `specworks start <phase>` (from design on; the test
   and code halves both use `start implement`), which checks the gates before
   it;
-- ends with its gate, a short report, and the next skill to run.
+- ends with its gate, a short report, and the next skill to run;
+- commits its own work once its gate passes (every phase but validate): the
+  change folder and the files it wrote, by explicit path, with the project's
+  commit convention when there is one (a commit skill, `CLAUDE.md`,
+  `.github/copilot-instructions.md`, the `context`), else `<ref>: <phase>`.
+  It never pushes: only close and done offer that, and ask first.

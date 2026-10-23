@@ -3,6 +3,16 @@
 Messages you will meet in `check`, gates and validate, what they mean, and what
 to do.
 
+## Git
+
+| Message | Meaning | What to do |
+|---|---|---|
+| ``<path> is not inside a git repository: run `git init` first`` | `init` or `new` outside a repository | `git init`, then run it again |
+| `cannot run git: ...` | git is not installed or not on PATH | install git |
+| `branch '<name>' already exists` | `new` found a branch named like the change | delete or rename that branch, or pick another change name |
+| `HEAD is detached: switch to a branch first` | `new` cannot start a branch from a detached HEAD | `git switch <branch>`, then run `new` |
+| `started from <branch>, not the base branch` | the new branch starts from the one you were on | fine for stacked work; otherwise `git switch` to the base first (`--no-branch` skips the branch) |
+
 ## Specs and tasks
 
 | Message | Meaning | What to do |

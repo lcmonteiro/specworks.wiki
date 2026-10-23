@@ -11,7 +11,7 @@ tests or delta specs change.
 | 3. Merge plan | `specworks close --change <ref> --dry-run --no-run` | shown to you; **"Merge and archive?"** |
 | 4. Living design | `design.md`, `architecture.md`, diagrams; `specworks diagrams --dir <docsPath>` | before the change folder moves |
 | 5. Merge and archive | `specworks close --change <ref>` | `spec.md`, `requirements.md`, the archive |
-| 6. Report | — | suggest one commit for code, docs and archive |
+| 6. Report | — | the living docs, archive and code are one commit; asks before pushing |
 
 ## The merge plan
 
@@ -136,8 +136,8 @@ links
 > **How the output feeds the next change**
 >
 > `spec show` now returns the living requirements and `nextId: REQ-LINK-003`.
-> That is where change 2 starts. The skill ends by suggesting one commit for the
-> code, the living docs and the archive.
+> That is where change 2 starts. The skill ends with one commit for the code,
+> the living docs and the archive, and asks before it pushes the branch.
 
 ---
 

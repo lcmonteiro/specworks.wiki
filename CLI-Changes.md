@@ -3,15 +3,28 @@
 ## `specworks new`
 
 Create a change folder (phase `refine`) in the current module, or in
-`--module`.
+`--module`, and a git branch for it.
 
 ```text
-specworks new NAME [--module MODULE] [--json]
+specworks new NAME [--module MODULE] [--no-branch] [--json]
 ```
 
 The name is kebab-case. `archive` is reserved, and the name of a closed or
-abandoned change stays taken. Without `--json` it prints
-`created spec/changes/<name>`.
+abandoned change stays taken. The project must be in a git repository.
+
+The branch is named after the change: `<name>`, `<module>/<name>` for a change
+of a module, `<parent>/<child>/<name>` for a nested one. It starts from the
+branch you are on and is checked out, with your uncommitted files carried
+over. When that is not the base branch (`origin/main`, as `review` finds it),
+`new` says so, because `review` and `validate` compare the branch with its
+base. `new` refuses, and creates nothing, when HEAD is detached or a branch of
+that name exists. `--no-branch` creates only the change.
+
+Without `--json` it prints `created spec/changes/<name>`, then
+`branch <name>` and, off the base branch, `started from <branch>, not the base
+branch`. With `--json` the change gains `branch` and `startedFrom` (the branch
+it started from, when that is not the base; otherwise `null`);
+both are `null` with `--no-branch`.
 
 ```console
 $ specworks new add-short-links --json
