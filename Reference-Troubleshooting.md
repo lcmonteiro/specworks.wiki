@@ -59,6 +59,7 @@ to do.
 | `diagram SVGs are up to date` [FAIL] / `stale` / `missing` | a `.d2` or the theme changed | `specworks diagrams --change <ref>` |
 | `d2 failed on <file>: ... maps must be terminated with }` | D2 syntax error | fix the `.d2` (often an unquoted label with `{` or `:`) |
 | `change '<name>' was archived at ...` | the name is taken | pick another name |
+| a change in `spec/changes/<name>` is not listed | in-flight changes now live in `spec/changes/active/` | `git mv spec/changes/<name> spec/changes/active/<name>` for each one (`archive/` stays) |
 | `the ID prefix X is already used by Y` | two capabilities share a prefix | `--prefix` with another one |
 | `a change becomes done only through specworks close` | `phase done` refused | run `/specworks-close` |
 | `no specworks config (<dir>.yml, e.g. specworks.yml) found` | not in a specworks project | `cd` into it, or `specworks init` |
