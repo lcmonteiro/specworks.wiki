@@ -20,7 +20,7 @@ over. When that is not the base branch (`origin/main`, as `review` finds it),
 base. `new` refuses, and creates nothing, when HEAD is detached or a branch of
 that name exists. `--no-branch` creates only the change.
 
-Without `--json` it prints `created spec/changes/<name>`, then
+Without `--json` it prints `created spec/changes/active/<name>`, then
 `branch <name>` and, off the base branch, `started from <branch>, not the base
 branch`. With `--json` the change gains `branch` and `startedFrom` (the branch
 it started from, when that is not the base; otherwise `null`);
@@ -32,7 +32,7 @@ $ specworks new add-short-links --json
   "name": "add-short-links",
   "ref": "add-short-links",
   "module": "(top)",
-  "path": "spec/changes/add-short-links",
+  "path": "spec/changes/active/add-short-links",
   "phase": "refine",
   "created": "2026-10-17T19:55:11",
   "skipSpecs": false
@@ -96,7 +96,7 @@ add-short-links (phase: refine)
   "name": "tidy-store-internals",
   "ref": "tidy-store-internals",
   "module": "(top)",
-  "path": "spec/changes/tidy-store-internals",
+  "path": "spec/changes/active/tidy-store-internals",
   "phase": "refine",
   "created": "2026-10-17T19:58:47",
   "skipSpecs": true,
@@ -225,7 +225,7 @@ add-short-links: phase specify → design
   "name": "add-qr-codes",
   "ref": "add-qr-codes",
   "module": "(top)",
-  "path": "spec/changes/add-qr-codes",
+  "path": "spec/changes/active/add-qr-codes",
   "phase": "design",
   "created": "2026-10-17T21:00:45",
   "skipSpecs": false,

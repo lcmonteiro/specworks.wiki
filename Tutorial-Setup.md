@@ -16,7 +16,7 @@ set-up. These are the commands it runs.
 ```console
 $ specworks init --dir spec --tools claude
 created spec.yml
-ready   spec/changes/
+ready   spec/changes/active/
 tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
 skill   .claude/skills/specworks-baseline/SKILL.md
@@ -52,7 +52,7 @@ The result for `shortlink`:
 ```yaml
 specworks: 1
 # specworks configuration. The file name sets the workflow folder:
-# spec.yml -> spec/changes/ (in-flight changes) and spec/changes/archive/.
+# spec.yml -> spec/changes/active/ (in-flight changes) and spec/changes/archive/.
 # Modules (sub-projects) use the same file and folder name as the top level.
 #
 # context: free text the agent reads before every phase (stack, conventions,

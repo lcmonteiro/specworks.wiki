@@ -2,7 +2,7 @@
 
 ```text
 spec.yml                                  # config (named after the workflow folder: spec/)
-spec/changes/<change>/                    # one folder per change in flight
+spec/changes/active/<change>/             # one folder per change in flight
   .change.yaml                            # name, created, phase, specified (fingerprints)
   refinement.md                           # refine
   proposal.md                             # specify: why, what, which capabilities
@@ -73,10 +73,10 @@ changes):
 ```text
 repo/
   spec.yml                # top level: lists billing
-  spec/changes/           # cross-module changes
+  spec/changes/active/    # cross-module changes
   services/billing/
     spec.yml              # module: lists tax
-    spec/changes/         # billing's own changes
+    spec/changes/active/  # billing's own changes
     src/invoices/docs/    # living docs of billing:invoices
     tax/spec.yml          # nested module billing/tax
 ```

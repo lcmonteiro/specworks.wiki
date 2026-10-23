@@ -47,7 +47,7 @@ be applied (for a module, the theme is the workspace's) prints a note.
 ```console
 $ specworks init --dir spec --tools claude
 created spec.yml
-ready   spec/changes/
+ready   spec/changes/active/
 tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
 skill   .claude/skills/specworks-baseline/SKILL.md
@@ -230,7 +230,7 @@ $ specworks new track-clicks --module analytics --json
   "name": "track-clicks",
   "ref": "analytics:track-clicks",
   "module": "analytics",
-  "path": "services/analytics/spec/changes/track-clicks",
+  "path": "services/analytics/spec/changes/active/track-clicks",
   "phase": "refine",
   "created": "2026-10-17T21:01:04",
   "skipSpecs": false

@@ -26,7 +26,7 @@ A change this small skips refinement:
 
 ```
 $ specworks new add-slugify
-created spec/changes/add-slugify
+created spec/changes/active/add-slugify
 ```
 
 ## specify: what changes, and how it is checked

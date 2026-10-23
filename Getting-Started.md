@@ -27,7 +27,7 @@ if it is not: specworks keeps each change on its own branch):
 ```console
 $ specworks init --dir spec --tools claude
 created spec.yml
-ready   spec/changes/
+ready   spec/changes/active/
 tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
 skill   .claude/skills/specworks-build/SKILL.md
