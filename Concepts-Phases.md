@@ -71,7 +71,7 @@ stateDiagram-v2
 | `specify` | specs and tasks are valid (`specworks check`), `tasks.md` is written, every criterion is covered by a task |
 | `design` | `design.md` has `## Interfaces`, every file named there exists, build and typecheck (when configured) and the existing tests pass |
 | `test` (half of implement) | every `[test]` task is ticked, every criterion has an `@ac` test, no tag points to an unknown ID |
-| `code` (half of implement) | every `[code]` task is ticked, every requirement has `@req` code, no tag points to an unknown ID, removed requirements are gone, the suite is green (a warning while the change has `@ac` tests of its own: they meet the code in review) |
+| `code` (half of implement) | every `[code]` task is ticked, every requirement has `@req` code, no tag points to an unknown ID, removed requirements are gone, the suite is green (a warning while the change has tests of its own, `@ac` tests or changed test files: they meet the code in review) |
 | `implement` | the `test` gate, then the `code` gate |
 | `review` | `review.md` is written with no open finding (or `--allow-open` in a build), every untagged changed file is accounted for, tags are complete, the suite is green |
 | `validate` | the full validate report has no critical failure |

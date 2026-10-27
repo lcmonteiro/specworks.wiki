@@ -43,7 +43,7 @@ again there and update the page:
 
 ```console
 $ d=$(mktemp -d) && cd $d && git init -q
-$ uv run --project /path/to/specworks specworks init --dir spec
+$ uv run --project /path/to/specworks specworks init
 ```
 
 ## Code layout
@@ -53,13 +53,15 @@ $ uv run --project /path/to/specworks specworks init --dir spec
 | `cli/` | the `specworks` command: `app.py` (Typer app and command groups), `output.py` (options, JSON/text output, resolving changes), and one module per area: `project.py`, `changes.py`, `specs.py`, `workflow.py` |
 | `core/` | `config.py`, `config_file.py`, `workspace.py`, `changes.py`, `runner.py`, `git.py`, `files.py`, `validators.py`, `errors.py` (`SpecworksError`, the base of every error the CLI reports) |
 | `specs/` | `specfile.py`, `capabilities.py`, `check.py`, `tasks.py`, `trace.py`, `merge.py` |
-| `workflow/` | `artifacts.py`, `checks.py` (gates and validate are lists of these checks), `gate.py`, `review.py`, `cycle.py`, `validate.py` |
+| `workflow/` | `artifacts.py`, `checks.py` (gates and validate are lists of these checks), `gate.py`, `review.py`, `cycle.py`, `merge.py` (`specworks merge`), `validate.py` |
 | `tools/` | `diagrams.py` (D2), `skills.py` (reading, rendering and installing the agent skills) |
 
 Each package has a `docs/` folder with its capability's living docs
 (`spec.md`, `requirements.md`, `design.md`), written by `specworks close`, not
 by hand. `tests/` holds the pytest suite; `helpers.py` and `samples.py` build
-the sample projects. A change that has no behaviour change (skill text, docs,
+the sample projects. `conftest.py` sets `TERM=dumb` for every test, so the CLI
+writes plain text and a test that matches its output also passes on CI, where
+colour codes would split text such as `--dir`. A change that has no behaviour change (skill text, docs,
 tooling) is marked `specworks skip-specs`.
 
 `schema.yaml`, `templates/` and `skills/` are package data next to them. Text

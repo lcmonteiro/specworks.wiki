@@ -14,9 +14,9 @@ set-up. These are the commands it runs.
 ## Initialise
 
 ```console
-$ specworks init --dir spec --tools claude
-created spec.yml
-ready   spec/changes/active/
+$ specworks init --tools claude
+created .specworks/config.yml
+ready   .specworks/changes/active/
 tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
 skill   .claude/skills/specworks-baseline/SKILL.md
@@ -42,11 +42,12 @@ date ([`specworks update`](CLI-Project#specworks-update)).
 
 ## Configure
 
-`spec.yml` comes with comments explaining every key. Adopt proposes `commands`
+`.specworks/config.yml` comes with comments explaining every key. Adopt proposes `commands`
 from the build files and CI, and `context` from the README; you confirm them.
-The result for `shortlink`:
+The result for `shortlink` (a snapshot from before the `.specworks/` layout: its
+header comment still describes the old file name):
 
-[`spec.yml`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec.yml):
+[`.specworks/config.yml`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec.yml):
 
 <!-- include: examples/shortlink/spec.yml -->
 ```yaml
@@ -117,7 +118,7 @@ diagrams:
   sketch: false         # true for a hand-drawn look
 ```
 
-Every key is described in [Configuration: `<dir>.yml`](Reference-Configuration).
+Every key is described in [Configuration: `.specworks/config.yml`](Reference-Configuration).
 
 ## Register the capability
 
@@ -149,8 +150,8 @@ links                        REQ-LINK-  0 req  src/shortlink/docs/spec.md
 {
   "root": "/work/shortlink",
   "module": "(top)",
-  "dir": "spec",
-  "changesDir": "spec/changes",
+  "dir": ".specworks",
+  "changesDir": ".specworks/changes/active",
   "context": "Python 3.12 library, standard library only. Public API lives in src/shortlink/.\nErrors are raised as subclasses of shortlink.errors.ShortlinkError.",
   "contextChain": [
     {
@@ -163,7 +164,7 @@ links                        REQ-LINK-  0 req  src/shortlink/docs/spec.md
     "lint": "ruff check src tests"
   },
   "modules": [
-    { "name": "(top)", "path": ".", "dir": "spec", "changesDir": "spec/changes", "current": true }
+    { "name": "(top)", "path": ".", "dir": ".specworks", "changesDir": ".specworks/changes/active", "current": true }
   ],
   "missingModules": [],
   "capabilities": [

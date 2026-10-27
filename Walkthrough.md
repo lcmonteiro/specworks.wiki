@@ -12,11 +12,11 @@ For every skill, command and gate check in depth, see the [tutorial](Tutorial) a
 ## Set up
 
 ```bash
-specworks init --dir spec --tools claude
+specworks init --tools claude
 specworks capability add slugify --path src/textkit --prefix SLUG --description "Turn titles into URL slugs"
 ```
 
-`spec.yml` gets the project's test command (`commands.test: uv run pytest -q`).
+`.specworks/config.yml` gets the project's test command (`commands.test: uv run pytest -q`).
 The capability is the durable behaviour; its living docs will live in
 `src/textkit/docs/`, next to the code.
 
@@ -26,7 +26,7 @@ A change this small skips refinement:
 
 ```
 $ specworks new add-slugify
-created spec/changes/active/add-slugify
+created .specworks/changes/active/add-slugify
 ```
 
 ## specify: what changes, and how it is checked
@@ -214,7 +214,7 @@ add-slugify: PASS (0 critical, 0 warnings)
 ```
 $ specworks close --change add-slugify --base main
 merged slugify -> src/textkit/docs/spec.md (new): ADDED REQ-SLUG-001
-archived -> spec/changes/archive/2026-10-15-add-slugify
+archived -> .specworks/changes/archive/2026-10-15-add-slugify
 ```
 
 `src/textkit/docs/spec.md` now holds REQ-SLUG-001 with its two criteria, and

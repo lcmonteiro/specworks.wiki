@@ -8,7 +8,9 @@ the `fix` of every critical failure.
 | Group | Check | Blocking | `fix` |
 |---|---|:-:|---|
 | Completeness | planning artifacts exist (proposal, specs, tasks) | ✔ | `/specworks-specify` |
-| Completeness | every task is done | ✔ | `/specworks-code` |
+| Completeness | every `[test]` task is done | ✔ | `/specworks-test` |
+| Completeness | every `[code]` task is done | ✔ | `/specworks-code` |
+| Completeness | every task with no `[test]` or `[code]` marker is done (design's stub tasks) | ✔ | `/specworks-design` |
 | Completeness | every requirement has code (`@req`) | ✔ | `/specworks-code` |
 | Completeness | every acceptance criterion has a test (`@ac`) | ✔ | `/specworks-test` |
 | Completeness | `review.md` is written | ✔ | `/specworks-review` |
@@ -30,15 +32,19 @@ the `fix` of every critical failure.
 
 Planning artifacts: a change marked with `skip-specs` needs no `specs/`.
 
+Open tasks are reported by kind, each check listing only its own tasks. A
+change written before the `[test]` / `[code]` markers existed has its open
+tasks sent to `/specworks-design`; mark them to route them.
+
 ## Example
 
 A FAIL with one critical failure and two warnings, and its `goBackTo`:
 
 ```console
 $ specworks validate --change add-short-links --base main --no-run
-Completeness (6/7)
+Completeness (8/9)
   [ok  ] planning artifacts exist (proposal, specs, tasks)
-  [FAIL] every task is done (specworks task list --pending)  -> /specworks-code
+  [FAIL] every [code] task is done (specworks task list --pending)  -> /specworks-code
            2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass
   ...
 Correctness (6/8)

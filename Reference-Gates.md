@@ -40,11 +40,16 @@ checks only its half: the test gate does not need the code, and the code gate
 does not need the tests. `specworks gate implement` runs the test gate, then
 the code gate if it passed, with each check named `test: ...` or `code: ...`.
 
-¹ Only a warning once the change already has `@ac` tests: in a later build
-cycle, changing an API turns its tests red on purpose until the code half.
+¹ Only a warning when the change has tests of its own: `@ac` tests tagged with
+its criteria, or test files changed since the change started (committed,
+uncommitted or untracked: the files `specworks review` reports). The warning
+says which applies. Changing an API turns its tests red on purpose until the
+code half. Without such tests, or without git (no changed files are known),
+a failing suite blocks. This is what lets a change with no `@ac` tests of its
+own, such as a `skip-specs` change, leave implement.
 
-² Only a warning while the change has `@ac` tests of its own: they meet the
-code in review.
+² Same rule as ¹: a warning while the change has tests of its own, which meet
+the code in review.
 
 ³ A warning with `--allow-open` (inside `/specworks-build`): open findings, and
 a failing suite while a finding is open (the findings carry it to the next

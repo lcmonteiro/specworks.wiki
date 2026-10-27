@@ -24,7 +24,7 @@ main checkout.
 | 2 | Load the plan | `specworks task list --pending`; `specworks trace --json` | refinement, delta specs, `design.md`; your tasks, the ones marked `[code]`; where stubs and existing code are tagged. The tests tagged with this change's criteria are not opened |
 | 3 | Each task, in order | code → `specworks run test` → `specworks task done <N.M>` | the task's verification; tick only when it passed. Existing tests must stay green; this change's own `@ac` tests may fail or not exist yet |
 | 4 | Project checks | `specworks run test`, `run lint`, `run typecheck` | what fails in existing tests, lint and typecheck, to fix |
-| 5 | Gate and trace | `specworks gate code`; `specworks trace --write` | checks only this half: specs valid, every `[code]` task done, every requirement has `@req` code, no unknown tag, removed IDs gone, tests pass (a warning while the change has `@ac` tests of its own). Open `[test]` tasks and untested criteria do not affect it |
+| 5 | Gate and trace | `specworks gate code`; `specworks trace --write` | checks only this half: specs valid, every `[code]` task done, every requirement has `@req` code, no unknown tag, removed IDs gone, tests pass (a warning while the change has tests of its own: `@ac` tests or changed test files). Open `[test]` tasks and untested criteria do not affect it |
 | 6 | Report and stop | — | tasks done, files changed, where each requirement is implemented, test results, any deviation recorded in design.md, any test changed with your agreement. Ends with `1. /specworks-review <ref> (recommended)`, `2. /specworks-test <ref>` (the test half is not done) or `3. Stop here` |
 
 Each task: announce it (`Task 2.1: ...`), read its requirements and criteria,

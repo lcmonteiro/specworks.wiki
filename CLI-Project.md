@@ -17,20 +17,19 @@ $ specworks version
 
 ## `specworks init`
 
-Create `<dir>.yml` and `<dir>/changes/`, link to a parent project, and install
+Create `.specworks/config.yml` and `.specworks/changes/active/` and `archive/`, link to a parent project, and install
 the agent skills. The folder must be inside a git repository (`git init` first):
 `init` stops before writing anything when it is not (``error: <path> is not
 inside a git repository: run `git init` first``), or when git cannot be run.
 
 ```text
-specworks init [PATH] [--dir NAME] [--name NAME] [--diagram-theme THEME]
+specworks init [PATH] [--name NAME] [--diagram-theme THEME]
                [--no-link] [--tools auto|all|claude,copilot] [--no-skills]
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `PATH` | `.` | project (or module) root |
-| `--dir` | `specworks` | workflow folder name, also the config name: `--dir spec` → `spec.yml` + `spec/` |
 | `--name` | folder name | module name when linking to a parent project |
 | `--diagram-theme` | `neutral-default` | diagram theme for the workspace, by name or number (`specworks diagrams --themes`) |
 | `--no-link` | | do not register as a module of a parent specworks project |
@@ -39,15 +38,15 @@ specworks init [PATH] [--dir NAME] [--name NAME] [--diagram-theme THEME]
 
 Run under an existing project, `init` creates a module and links it to its
 parent (unless `--no-link`); the module is named after its folder, or
-`parent/child` when nested. Inside a project it refuses a second `--dir` name
-and a folder that already holds a module. The skills are installed once, at
+`parent/child` when nested. Inside a project it refuses a folder that already
+holds a module. The skills are installed once, at
 the workspace root, and shared by the modules. A `--diagram-theme` that cannot
 be applied (for a module, the theme is the workspace's) prints a note.
 
 ```console
-$ specworks init --dir spec --tools claude
-created spec.yml
-ready   spec/changes/active/
+$ specworks init --tools claude
+created .specworks/config.yml
+ready   .specworks/changes/active/
 tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
 skill   .claude/skills/specworks-baseline/SKILL.md
@@ -144,8 +143,8 @@ lines are `skills:  outdated (1 files)` and
 {
   "root": "/work/shortlink",
   "module": "(top)",
-  "dir": "spec",
-  "changesDir": "spec/changes",
+  "dir": ".specworks",
+  "changesDir": ".specworks/changes/active",
   "context": "Python 3.12 library, standard library only. Public API lives in src/shortlink/.\nErrors are raised as subclasses of shortlink.errors.ShortlinkError.",
   "contextChain": [
     { "module": "(top)", "context": "Python 3.12 library, standard library only. ..." }
@@ -155,7 +154,7 @@ lines are `skills:  outdated (1 files)` and
     "lint": "ruff check src tests"
   },
   "modules": [
-    { "name": "(top)", "path": ".", "dir": "spec", "changesDir": "spec/changes", "current": true }
+    { "name": "(top)", "path": ".", "dir": ".specworks", "changesDir": ".specworks/changes/active", "current": true }
   ],
   "missingModules": [],
   "capabilities": [
@@ -178,7 +177,7 @@ lines are `skills:  outdated (1 files)` and
 | Field | Meaning |
 |---|---|
 | `root` | the workspace root; `null` when no config is found (not set up) |
-| `module`, `dir`, `changesDir` | the current module and its folders |
+| `module`, `dir`, `changesDir` | the current module, its workflow folder (`.specworks`) and where its in-flight changes live |
 | `context`, `contextChain` | constraints merged top level → current module, and each one's own |
 | `commands` | the project commands (`test`, `lint`, ...), a module's overriding the top level's |
 | `modules`, `missingModules` | every module; modules listed by a parent but not checked out |
@@ -230,7 +229,7 @@ $ specworks new track-clicks --module analytics --json
   "name": "track-clicks",
   "ref": "analytics:track-clicks",
   "module": "analytics",
-  "path": "services/analytics/spec/changes/active/track-clicks",
+  "path": "services/analytics/.specworks/changes/active/track-clicks",
   "phase": "refine",
   "created": "2026-10-17T21:01:04",
   "skipSpecs": false

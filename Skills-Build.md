@@ -21,7 +21,7 @@ the phase, the ref and the skills folder filled in, and it ends with one line:
 `Result: done <result>`, `Result: question <the closing question>` or
 `Result: blocked <what failed and where it goes back to>`. The build is the
 coordinator: it asks you every question the subagents return, writes the
-answers to disk (design.md Interfaces, `commands:` in `spec.yml`, a Decision in
+answers to disk (design.md Interfaces, `commands:` in `.specworks/config.yml`, a Decision in
 design.md or review.md) and never does a phase's work itself. Without a
 subagent tool it follows the phase skills itself and still writes the answers
 to disk.
@@ -33,7 +33,7 @@ flowchart TD
     B --> D[design]
     D --> T["test half<br/>(own git worktree)"]
     D --> C["code half<br/>(main checkout)"]
-    T --> M["merge the worktree<br/>gate implement"]
+    T --> M["specworks merge<br/>gate implement"]
     C --> M
     M --> R["review<br/>(records open findings,<br/>gate --allow-open)"]
     R --> Y["specworks cycle"]
@@ -50,8 +50,8 @@ flowchart TD
 |---|---|---|---|
 | 1 | Where to start | `specworks gate specify`; `specworks status --json`; `specworks cycle --json` | gate fails → stop, `/specworks-specify`. Start at `startAt` when a review left open findings; at the current phase when it is design or review; in implement, the halves whose tasks are still open (`status` shows `halves`, e.g. `test 3/3, code 1/4`), then review; else at design. Announces the plan, e.g. `Cycle 1: design → implement (test \| code) → review` |
 | 2 | Run each step | the phase skill's own steps, in a subagent (it moves the change with `specworks start`) | one-line `Result: done` per step instead of the phase's "Report and stop"; `question` is asked to you and rerun in a fresh subagent; `blocked` stops the build |
-| 2b | Implement: both halves in parallel | `git merge <branch>`; `specworks gate implement` | design's work is already committed by its own skill; the test half in a subagent with its own git worktree (holding only design's stubs) and the code half in the main checkout, at the same time. Then the worktree's branch is merged: in `tasks.md` every tick is kept, `traceability.md` is regenerated with `specworks trace --write`, any other conflict stops the build. `gate implement` must pass except for the suite (the tests meet the code in review). A question from one half does not stop the other. With one half in the cycle it runs alone; with no worktree (no isolation, or not a git repository) the test half runs first, then the code half, in the main checkout |
-| 3 | Review: propose, do not fix | `specworks gate review --allow-open` | every finding that needs work is recorded open with `Proposal: back to <step>: ...` and returned in one question; you decide each, turned into its `**Decision**:` line (spec findings get `back to specify:`); then a fresh review subagent ticks the earlier findings now done and gates the file. Open findings, and a failing suite while one is open, are only warnings; every other check must pass |
+| 2b | Implement: both halves in parallel | `specworks merge <branch> --change <ref>`; `specworks gate implement` | design's work is already committed by its own skill; the test half in a subagent with its own git worktree (it first fast-forwards to the main checkout's HEAD, which holds design's stubs) and the code half in the main checkout, at the same time. Then `specworks merge` merges the worktree's branch: in `tasks.md` every tick is kept, `traceability.md` is regenerated, any other conflict aborts the merge and stops the build. `gate implement` must pass except for the suite (the tests meet the code in review). A question from one half does not stop the other. With one half in the cycle it runs alone; with no worktree (no isolation, or not a git repository) the test half runs first, then the code half, in the main checkout |
+| 3 | Review: propose, do not fix | `specworks gate review --allow-open` | every finding that needs work is recorded open with `Proposal: back to <step>: ...` and returned in one question; you decide each, turned into its `**Decision**:` line (spec findings get `back to specify:`). The review subagent's first run also ticks the earlier findings now done; once every Decision is written, the coordinator runs `specworks gate review --allow-open` itself, with no second review subagent. Open findings, and a failing suite while one is open, are only warnings; every other check must pass |
 | 4 | Ask about a new cycle | `specworks cycle` | none open → done; `handOver: /specworks-specify` → stop, offering `/specworks-specify` (recommended) or stop; otherwise lists the findings with their step and asks "Start cycle n: <phases>? (yes/no)" |
 | 5 | Report and stop | `specworks trace --write` | per cycle: steps run, API, tests, code, worktree merge, findings found/resolved/accepted. Says "The build is complete." and ends with `1. /specworks-done <ref> (recommended)`, `2. /specworks-validate <ref>` or `3. Stop here` |
 
@@ -194,12 +194,13 @@ their questions, and write the answers to disk.
 - **On `Result: done`**: report its line and start the next phase.
 - **On `Result: question`**: ask the user the question as it is. Write the
   answer where the next run of the phase reads it, then start a fresh
-  subagent for the same phase with the same prompt:
+  subagent for the same phase with the same prompt (review in a build: see
+  its step 3):
 
   | Question | Where the answer goes |
   |---|---|
   | design: the API | design.md `## Interfaces`: the subagent writes it with a line `Proposed: waiting for the user's agreement`; replace that line with `Agreed with the user` (and the user's changes) |
-  | test, code: the test command | `spec.yml` `commands:` (`test: <command>`) |
+  | test, code: the test command | `.specworks/config.yml` `commands:` (`test: <command>`) |
   | code: an unclear task, an existing test against the spec, new work | the Decision in design.md, or a new task in tasks.md |
   | review: each finding | the finding's `**Decision**:` line in review.md |
 
@@ -248,12 +249,14 @@ of <skills folder>/specworks-build/SKILL.md.
    `<phase>` set to the step: `test` and `code` for the two halves. The skill
    moves the change with `specworks start`, does the work and runs its gate.
    On `Result: done`, report its line and go on; on `Result: question`, ask,
-   write the answer to disk and start a fresh subagent for the same step; on
-   `Result: blocked`, stop and report where and why.
+   write the answer to disk and start a fresh subagent for the same step (for
+   review, step 3 says what follows instead); on `Result: blocked`, stop and
+   report where and why.
 
    **Implement: the two halves in parallel.** When the cycle has both
-   halves, start them together (design's work is already committed by its own skill, and
-   the worktree starts from HEAD, so it holds design's stubs):
+   halves, start them together (design's work is already committed by its own skill; the
+   worktree may start from an older commit, so the test skill first
+   fast-forwards it to the main checkout's HEAD, which holds design's stubs):
    - the **test** half in a subagent with its own git worktree (Claude Code:
      `Agent` with `isolation: "worktree"`); add to its prompt nothing but the
      fixed text. When it is done, its changes are on the worktree's branch:
@@ -261,11 +264,10 @@ of <skills folder>/specworks-build/SKILL.md.
    - the **code** half in a subagent in the main checkout, at the same time.
 
    Wait for both. Then merge the worktree's branch into the main checkout
-   (`git merge <branch>`). On a conflict in `tasks.md`, keep every tick: a
-   task is `- [x]` when either side ticked it. On a conflict in
-   `traceability.md`, take either side and regenerate it with `specworks
-   trace --change "<ref>" --write`. Any other conflict means a half worked
-   outside its own files: stop and report it. After the merge, run
+   with `specworks merge <branch> --change "<ref>"`: it keeps every tick of
+   `tasks.md` and regenerates `traceability.md`, and aborts the merge on any
+   other conflict (a half worked outside its own files). If it fails, stop
+   and report its error. After the merge, run
    `specworks gate implement --change "<ref>"`; its suite may fail (the
    tests meet the code in review), every other check must pass.
 
@@ -297,9 +299,11 @@ of <skills folder>/specworks-build/SKILL.md.
    **open** with the phase that will carry it out, instead of being fixed
    inside review. It decides nothing with the user itself:
 
-   - **First run**: it writes review.md with every finding open and the
-     change it proposes, then returns them all in one `Result: question`
-     (small, obvious ones grouped into one yes/no question, as review does):
+   - **First run**: it ticks the findings from an earlier cycle that are
+     now done (`- [x]`, with what was done), writes review.md with every new
+     finding open and the change it proposes, then returns them all in one
+     `Result: question` (small, obvious ones grouped into one yes/no
+     question, as review does):
      ```markdown
      - [ ] R2 **design-gap** `reset()` returns None; callers need the token (REQ-AUTH-003)
        - **Proposal**: back to design: return `ResetToken` from `ResetService.request_reset`
@@ -310,9 +314,10 @@ of <skills folder>/specworks-build/SKILL.md.
      design, implement, test or code), the user's other choice,
      or `accepted: <reason>` with the box ticked. Spec findings
      (`spec-gap`) get `back to specify: ...`.
-   - **Then** a fresh review subagent reads the decided review.md, ticks
-     the findings from an earlier cycle that are now done (`- [x]`, with
-     what was done), finishes the file and gates it.
+   - **Then**, once every `**Decision**:` line is written, run
+     `specworks gate review --change "<ref>" --allow-open` yourself; no
+     second review subagent runs. If the gate rejects a Decision line, fix
+     your own line and run the gate again.
 
    The gate is `specworks gate review --change "<ref>" --allow-open`: open
    findings do not fail it here (step 4 turns them into the next cycle), nor
@@ -367,7 +372,7 @@ of <skills folder>/specworks-build/SKILL.md.
 5. **Report and stop**
 
    Summarize per cycle: the steps run, the API agreed or changed, tests
-   added, the code written, the worktree merge (and any conflict resolved),
+   added, the code written, the worktree merge (and the files it resolved),
    and the findings (found, resolved, accepted).
    Run `specworks trace --change "<ref>" --write`. Say "The build is
    complete." and end with:

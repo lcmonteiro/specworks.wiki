@@ -25,17 +25,17 @@ In the project's root folder, which must be a git repository (`git init`
 if it is not: specworks keeps each change on its own branch):
 
 ```console
-$ specworks init --dir spec --tools claude
-created spec.yml
-ready   spec/changes/active/
+$ specworks init --tools claude
+created .specworks/config.yml
+ready   .specworks/changes/active/
 tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
 skill   .claude/skills/specworks-build/SKILL.md
 ...
 ```
 
-- `--dir spec` names the workflow folder (`spec/`) and the config (`spec.yml`).
-  The default is `specworks`.
+- The config is always `.specworks/config.yml` and the workflow folder
+  `.specworks/`.
 - `--tools` chooses where the agent skills go: `claude`
   (`.claude/skills/`), `copilot` (`.github/skills/` and `.github/prompts/`),
   `all`, or `auto` (the default: the tools the project already uses, all of
@@ -47,8 +47,8 @@ short `context`, and maps the code to **capabilities** with you. See
 [/specworks-adopt](Skills-Adopt). Then `/specworks-baseline` records what each
 capability already does as its living spec ([/specworks-baseline](Skills-Baseline)).
 
-Or do it by hand: fill in `commands` and `context` in `spec.yml`
-([Configuration: `<dir>.yml`](Reference-Configuration)), then register each capability:
+Or do it by hand: fill in `commands` and `context` in `.specworks/config.yml`
+([Configuration: `.specworks/config.yml`](Reference-Configuration)), then register each capability:
 
 ```console
 $ specworks capability add links --path src/shortlink --prefix LINK --description "Create short codes for URLs and resolve them"

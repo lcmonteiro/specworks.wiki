@@ -7,7 +7,7 @@ stays taken:
 
 ```console
 $ specworks new add-short-links
-error: change 'add-short-links' was archived at spec/changes/archive/2026-10-17-add-short-links; requirements.md History refers to it by name, so pick another one
+error: change 'add-short-links' was archived at .specworks/changes/archive/2026-10-17-add-short-links; requirements.md History refers to it by name, so pick another one
 ```
 
 ## A change with no behaviour change
@@ -48,7 +48,7 @@ the reason:
 
 ```console
 $ specworks abandon --change add-custom-codes --reason "product dropped vanity codes"
-add-custom-codes: abandoned in phase refine, archived at spec/changes/archive/2026-10-17-add-custom-codes
+add-custom-codes: abandoned in phase refine, archived at .specworks/changes/archive/2026-10-17-add-custom-codes
 $ specworks list --archived
 add-custom-codes                 2026-10-17  abandoned in refine: product dropped vanity codes
 add-link-expiry                  2026-10-17  closed

@@ -1,11 +1,14 @@
-# Configuration: `<dir>.yml`
+# Configuration: `.specworks/config.yml`
 
-The config file is named after the workflow folder: `specworks init --dir spec`
-creates `spec.yml` and `spec/`. Every module uses the same name. To rename
-later, rename both the file and the folder. Unknown keys are an error, so a
-typo never passes silently.
+The config is always `.specworks/config.yml`, and `.specworks/` is the workflow
+folder (`changes/active/` and `changes/archive/`); every module has the same
+layout. Unknown keys are an error, so a typo never passes silently. The old
+`dir:` key is an error too: the folder is not configurable.
 
-[`spec.yml of the tutorial project`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec.yml):
+The example below is a snapshot of the tutorial project's config from before
+this layout; its header comment still describes the old file name.
+
+[`The tutorial project's config`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec.yml):
 
 <!-- include: examples/shortlink/spec.yml -->
 ```yaml

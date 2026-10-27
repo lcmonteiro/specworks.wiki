@@ -23,9 +23,9 @@ written in full.
 |---|---|---|---|
 | 1 | Start the phase | `specworks start design --change <ref>` | runs `gate specify` and moves the change only if it passes; exit 1 → shows the failing checks, suggests `/specworks-specify <ref>`, stops |
 | 2 | Load the plan | `specworks task list --change <ref> --pending`; `specworks spec show <ref> --json` | re-reads the delta specs (each WHEN/THEN must be reachable through the API), `design.md` (Decisions, Interfaces) and the interface tasks; `codePath`, whose public API, naming, layout and error style new interfaces follow |
-| 3 | Propose the API, decide it with you | — | for each requirement: new and extended functions, classes, endpoints, data shapes, errors, the file each lives in; **BREAKING** marked; extends an existing interface rather than adding a parallel one; no internals. Asks what would change test assertions (error names, return shapes, sync vs async, who validates) as numbered options, then closes with "Create this API as stubs? (yes/no)" |
+| 3 | Propose the API, decide it with you | — | for each requirement: new and extended functions, classes, endpoints, data shapes, errors, the file each lives in; **BREAKING** marked; extends an existing interface rather than adding a parallel one; no internals. Asks what would change test assertions (error names, return shapes, sync vs async, who validates) as numbered options, then closes with "Create this API as stubs? (yes/no)". Before it stops for the answer, the proposal is on disk under `## Interfaces` with the line `Proposed: waiting for the user's agreement` |
 | 4 | Record it | `specworks instructions design --change <ref>` (when no design.md yet) | one entry per interface under `## Interfaces`, its file in a code span; `None` with one line why when the API does not change |
-| 5 | Create the stubs | — | real signatures and doc comments citing the requirement IDs; bodies only signal "not implemented"; error types and data shapes in full; only the wiring callers need; no `@req` tags |
+| 5 | Create the stubs | — | only once `## Interfaces` reads `Agreed with the user` (or you agreed in the conversation); real signatures and doc comments citing the requirement IDs; bodies only signal "not implemented"; error types and data shapes in full; only the wiring callers need; no `@req` tags |
 | 6 | Check and gate | `specworks run build`, `run typecheck` (when configured), `run test`; `specworks task done <N.M>`; `specworks gate design` | the existing suite must still pass; every failing blocking check to fix; warnings fixed or explained |
 | 7 | Report and stop | — | table: interface, file, new or extended, requirements served, plus breaking changes and decisions. Ends with `1. /specworks-test <ref> (recommended)`, `2. /specworks-code <ref>` (the code half does not wait for the tests) or `3. Stop here` |
 
@@ -34,9 +34,10 @@ written in full.
 - `design.md` has an Interfaces section (`None` counts).
 - Every file named in a code span there exists.
 - The stubs build and typecheck (when those commands are configured).
-- The existing tests still pass with the stubs. In a later build cycle, when
-  the change already has `@ac` tests, a red suite is only a warning: changing
-  an API turns its tests red on purpose, and the code half makes them green.
+- The existing tests still pass with the stubs. When the change has tests of
+  its own (`@ac` tests, or test files changed since it started), a red suite
+  is only a warning: changing an API turns its tests red on purpose, and the
+  code half makes them green.
 - A warning when the specs changed since `specify` passed (re-running
   `specworks start design` accepts them).
 
@@ -164,7 +165,11 @@ next step the same way: the next skill (recommended), any alternative, and
    anything that would change what tests assert (names of errors, return
    shapes, sync vs async, who owns validation), each as numbered options
    with the one you recommend, then close with "Create this API as stubs?
-   (yes/no)".
+   (yes/no)". Before you stop for that answer, write the proposed list under
+   `## Interfaces` (step 4) with a line
+   `Proposed: waiting for the user's agreement` below the heading, so the
+   proposal is on disk; the user (or the build's coordinator) replaces that
+   line with `Agreed with the user` once they agree.
 
 4. **Record the agreed API in design.md**
 
@@ -187,6 +192,12 @@ next step the same way: the next skill (recommended), any alternative, and
    write `None` with one line saying why.
 
 5. **Create the stubs**
+
+   Only once the API is agreed: `## Interfaces` reads `Agreed with the user`
+   instead of `Proposed: waiting for the user's agreement`, or the user
+   agreed in this conversation (then write the `Agreed with the user` line
+   yourself). While the line still reads `Proposed: ...`, stop and ask
+   "Create this API as stubs? (yes/no)" again.
 
    For each interface, in the project's language and style:
    - real names, parameters, return and error types, and doc comments that

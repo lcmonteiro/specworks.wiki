@@ -21,7 +21,7 @@ tasks and writes no implementation and no new interfaces.
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Start implement | `specworks start implement --change <ref>` | runs `gate design` (and `gate specify` too if the change skips design) and moves the change to implement only if they pass; when the code half already started it, re-checks `gate design` only. Exit 1 → `/specworks-design` (or `/specworks-specify` when the specs fail). `commands.test` from the context (if empty: find it, ask "Use `<command>` as the test command and add it under `commands:`? (yes/no)") |
+| 1 | Start implement | in a git worktree: `git worktree list`, `git merge --ff-only <commit>`; `specworks start implement --change <ref>` | in a worktree, first fast-forwards to the main checkout's HEAD (which holds design's stubs); if that is not a fast-forward, stops (`Result: blocked` in a build). Then runs `gate design` (and `gate specify` too if the change skips design) and moves the change to implement only if they pass; when the code half already started it, re-checks `gate design` only. Exit 1 → `/specworks-design` (or `/specworks-specify` when the specs fail). `commands.test` from the context (if empty: find it, ask "Use `<command>` as the test command and add it under `commands:`? (yes/no)") |
 | 2 | Load the plan and conventions | `specworks task list --pending`; `specworks spec show <ref> --json`; `specworks trace --change <ref> --json` | ADDED, MODIFIED and REMOVED criteria; `design.md` Interfaces; your tasks, the ones marked `[test]`; `codePath` (existing tests to imitate); `rows[].tests` of MODIFIED/REMOVED criteria (tests to update or delete) |
 | 3 | Check the API covers every criterion | — | a missing parameter, error type or field → back to `/specworks-design`, never added here |
 | 4 | Write the tests, one criterion at a time | — | GIVEN → arrange, WHEN → act, THEN → assert, through the public API, at the level the criterion needs, deterministic |
@@ -142,7 +142,14 @@ next step the same way: the next skill (recommended), any alternative, and
 
 1. **Pick the change and start implement once the interfaces are ready**
 
-   - Pick the change (above), then:
+   - In a git worktree (`git rev-parse --git-dir` differs from
+     `git rev-parse --git-common-dir`), first bring it up to the main
+     checkout, whose HEAD holds design's committed stubs: the main checkout
+     is the first entry of `git worktree list`; fast-forward to its HEAD
+     with `git merge --ff-only <commit>`. If that is not a fast-forward,
+     stop: in a build, return `Result: blocked` (the worktree cannot hold
+     design's stubs; back to `/specworks-build`).
+   - Pick the change (above) and start implement:
      ```bash
      specworks start implement --change "<ref>"
      ```

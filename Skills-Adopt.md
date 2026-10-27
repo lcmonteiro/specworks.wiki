@@ -43,7 +43,7 @@ waiting in phase refine until every capability has its living spec.
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Check the project | `specworks context --json`; `specworks init --dir <dir>` | `root: null` → not set up: asks for the folder name (`--dir`, which also names the config) as options, `specworks` (the default) recommended; already set up → continues with what is missing, never overwriting what you wrote. Several independent projects → proposes one module each and asks "Add these modules? (yes/no)", then `specworks module add <path>` for each; stages 1-2 then run in each module |
+| 1 | Check the project | `specworks context --json`; `specworks init` | `root: null` → not set up: runs `specworks init` (always `.specworks/config.yml`); an old-style config (`spec.yml` with `spec/`) is not read: shows the move the error names and asks "Moved? (yes/no)"; already set up → continues with what is missing, never overwriting what you wrote. Several independent projects → proposes one module each and asks "Add these modules? (yes/no)", then `specworks module add <path>` for each; stages 1-2 then run in each module |
 | 2 | Find the commands | reads `pyproject.toml`, `package.json`, `Makefile`, `Cargo.toml`, `go.mod`, `CMakeLists.txt`, `tox.ini`, `noxfile.py`, CI workflows, the README; asks "Use these commands? (yes/no)", writes them under `commands:`, then `specworks run test`, `specworks run lint` | a table of `test` / `lint` / `typecheck` / `build` with where each came from (CI is the best evidence); a failing command is the starting state, reported, not fixed: the design and code gates need `commands.test` to pass |
 | 3 | Write the context | reads README, `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, contributing guide, dependencies; asks "Write this context? (yes/no)" | a few lines, under `context:`: what the project is, its stack, conventions a change must follow; points to those files rather than copying them |
 | 4 | Scan globs (when needed) | — | `test_globs` / `source_globs` to skip generated, vendored or fixture code (`vendor/`, `dist/`, `node_modules/`, snapshots); empty scans every file outside the workflow folder |
@@ -151,15 +151,17 @@ next step the same way: the next skill (recommended), any alternative, and
    specworks context --json
    ```
 
-   - `"root": null`: not set up yet. Look for an existing workflow-like
-     folder (`spec/`, `docs/`, `openspec/`) and ask the user for the folder
-     name (`--dir`); it also names the config file and cannot change
-     without renaming both. Offer it as options: `specworks` (the default,
-     recommended unless the project already uses that name), and any
-     free name the project suggests (`spec`, `docs/specs`). Then:
+   - `"root": null`: not set up yet. Run:
      ```bash
-     specworks init --dir <dir>
+     specworks init
      ```
+     It writes `.specworks/config.yml` and `.specworks/changes/`, always
+     under that name.
+   - An error naming an old-style config (`spec.yml` with `spec/`): the
+     project predates the fixed layout. Show the move the error names
+     (`<dir>.yml` to `.specworks/config.yml`, `<dir>/changes/` to
+     `.specworks/changes/`) for the user to make, and ask "Moved? (yes/no)";
+     on yes, run `specworks context --json` again.
    - Already set up: say so, and continue with whatever is still missing
      (empty `commands`, empty `context`, no capabilities). Never overwrite
      what the user wrote.
@@ -181,8 +183,8 @@ next step the same way: the next skill (recommended), any alternative, and
    Propose `test`, and `lint` / `typecheck` / `build` when the project has
    them, in a short table with where each one came from, and ask "Use these
    commands? (yes/no)" (on no, apply the user's edits). Once confirmed, write
-   them under `commands:` in the config (`<dir>.yml` in the module's folder,
-   `dir` in `specworks context --json`), then run each one:
+   them under `commands:` in the config (`.specworks/config.yml` in the
+   module's folder), then run each one:
    ```bash
    specworks run test
    specworks run lint

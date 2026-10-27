@@ -20,7 +20,7 @@ over. When that is not the base branch (`origin/main`, as `review` finds it),
 base. `new` refuses, and creates nothing, when HEAD is detached or a branch of
 that name exists. `--no-branch` creates only the change.
 
-Without `--json` it prints `created spec/changes/active/<name>`, then
+Without `--json` it prints `created .specworks/changes/active/<name>`, then
 `branch <name>` and, off the base branch, `started from <branch>, not the base
 branch`. With `--json` the change gains `branch` and `startedFrom` (the branch
 it started from, when that is not the base; otherwise `null`);
@@ -32,13 +32,13 @@ $ specworks new add-short-links --json
   "name": "add-short-links",
   "ref": "add-short-links",
   "module": "(top)",
-  "path": "spec/changes/active/add-short-links",
+  "path": ".specworks/changes/active/add-short-links",
   "phase": "refine",
   "created": "2026-10-17T19:55:11",
   "skipSpecs": false
 }
 $ specworks new add-short-links
-error: change 'add-short-links' was archived at spec/changes/archive/2026-10-17-add-short-links; requirements.md History refers to it by name, so pick another one
+error: change 'add-short-links' was archived at .specworks/changes/archive/2026-10-17-add-short-links; requirements.md History refers to it by name, so pick another one
 ```
 
 **Used by**: [/specworks-refine](Skills-Refine), [/specworks-specify](Skills-Specify) (when no change
@@ -96,7 +96,7 @@ add-short-links (phase: refine)
   "name": "tidy-store-internals",
   "ref": "tidy-store-internals",
   "module": "(top)",
-  "path": "spec/changes/active/tidy-store-internals",
+  "path": ".specworks/changes/active/tidy-store-internals",
   "phase": "refine",
   "created": "2026-10-17T19:58:47",
   "skipSpecs": true,
@@ -129,7 +129,7 @@ in any other phase there is no `halves`.
 
 ```console
 $ specworks status --change add-short-links
-add-short-links (phase: done), archived at spec/changes/archive/2026-10-17-add-short-links
+add-short-links (phase: done), archived at .specworks/changes/archive/2026-10-17-add-short-links
   [ done  ] refinement.md
   [ done  ] proposal.md
   [ done  ] specs/**/spec.md
@@ -225,7 +225,7 @@ add-short-links: phase specify → design
   "name": "add-qr-codes",
   "ref": "add-qr-codes",
   "module": "(top)",
-  "path": "spec/changes/active/add-qr-codes",
+  "path": ".specworks/changes/active/add-qr-codes",
   "phase": "design",
   "created": "2026-10-17T21:00:45",
   "skipSpecs": false,
@@ -282,11 +282,11 @@ specworks abandon --change REF --reason TEXT [--json]
 
 ```console
 $ specworks abandon --change add-custom-codes --reason "product dropped vanity codes"
-add-custom-codes: abandoned in phase refine, archived at spec/changes/archive/2026-10-17-add-custom-codes
+add-custom-codes: abandoned in phase refine, archived at .specworks/changes/archive/2026-10-17-add-custom-codes
 ```
 
 ```yaml
-# spec/changes/archive/2026-10-17-add-custom-codes/.change.yaml
+# .specworks/changes/archive/2026-10-17-add-custom-codes/.change.yaml
 name: add-custom-codes
 created: '2026-10-17T19:58:47'
 phase: refine

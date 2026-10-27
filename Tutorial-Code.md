@@ -88,7 +88,7 @@ $ specworks gate code --change add-short-links
 [ok  ] specs and tasks are valid (specworks check)
 [ok  ] specworks check has no warnings
 [ok  ] the specs are the ones agreed when specify passed
-[FAIL] every task is done (specworks task list --pending)
+[FAIL] every [code] task is done (specworks task list --pending)
          1.3 Implement `shorten` (REQ-LINK-001) tagged `@req`; verify the 1.2 tests pass
          2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass
 [ok  ] every requirement has code (@req tag)
@@ -117,7 +117,7 @@ $ specworks gate code --change add-short-links
 [ok  ] specs and tasks are valid (specworks check)
 [ok  ] specworks check has no warnings
 [ok  ] the specs are the ones agreed when specify passed
-[ok  ] every task is done (specworks task list --pending)
+[ok  ] every [code] task is done (specworks task list --pending)
 [ok  ] every requirement has code (@req tag)
 [ok  ] every acceptance criterion has a test (@ac tag)
 [ok  ] no tag refers to an unknown requirement or criterion
@@ -129,7 +129,7 @@ gate code: passed
 
 > [!NOTE]
 > Ticking tasks did not invalidate the test result: files in the workflow
-> folder (`spec/`) are not part of the code fingerprint
+> folder (`.specworks/`) are not part of the code fingerprint
 > ([The run cache](Reference-Run-Cache)).
 
 The work is committed on the branch before the review, so

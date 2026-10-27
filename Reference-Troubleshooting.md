@@ -39,7 +39,7 @@ to do.
 
 | Message | Meaning | What to do |
 |---|---|---|
-| `every task is done` [FAIL] + tasks | unticked tasks | verify, then `specworks task done N.M` (code) |
+| `every [test] task is done` / `every [code] task is done` / `every task with no [test] or [code] marker is done` [FAIL] + tasks | unticked tasks of that kind | verify, then `specworks task done N.M` (test, code, or design for unmarked ones) |
 | `every requirement has code (@req tag)` [FAIL] | a requirement without a tag | implement and tag it (code) |
 | `the test suite passes` [FAIL] + output tail | red suite | fix the code (code) |
 | `removed requirements and criteria are gone` [FAIL] | a removed ID is still tagged | delete its code, tests and tags (code) |
@@ -59,7 +59,9 @@ to do.
 | `diagram SVGs are up to date` [FAIL] / `stale` / `missing` | a `.d2` or the theme changed | `specworks diagrams --change <ref>` |
 | `d2 failed on <file>: ... maps must be terminated with }` | D2 syntax error | fix the `.d2` (often an unquoted label with `{` or `:`) |
 | `change '<name>' was archived at ...` | the name is taken | pick another name |
-| a change in `spec/changes/<name>` is not listed | in-flight changes now live in `spec/changes/active/` | `git mv spec/changes/<name> spec/changes/active/<name>` for each one (`archive/` stays) |
+| a change in `.specworks/changes/<name>` is not listed | in-flight changes now live in `.specworks/changes/active/` | `git mv .specworks/changes/<name> .specworks/changes/active/<name>` for each one (`archive/` stays) |
 | `the ID prefix X is already used by Y` | two capabilities share a prefix | `--prefix` with another one |
 | `a change becomes done only through specworks close` | `phase done` refused | run `/specworks-close` |
-| `no specworks config (<dir>.yml, e.g. specworks.yml) found` | not in a specworks project | `cd` into it, or `specworks init` |
+| `no specworks config (.specworks/config.yml) found in this directory or its parents` | not in a specworks project | `cd` into it, or `specworks init` |
+| `specworks keeps its config in .specworks/config.yml; move spec.yml to ...` | the project has the old layout (`<dir>.yml` and `<dir>/` at the root) | move `<dir>.yml` to `.specworks/config.yml` and `<dir>/` to `.specworks/` by hand; nothing is moved for you |
+| `'dir' is no longer a setting; the workflow folder is always .specworks/` | an old `dir:` key in the config | remove the key |

@@ -2,7 +2,7 @@
 
 | File | Written by |
 |---|---|
-| `<dir>.yml` | `specworks init`, `capability add`, `module add`; you or `/specworks-adopt` (`context`, `commands`) |
+| `.specworks/config.yml` | `specworks init`, `capability add`, `module add`; you or `/specworks-adopt` (`context`, `commands`) |
 | `.change.yaml` | `new`, `phase`, `start` (phase, `specified`), `skip-specs`, `abandon`, `close` |
 | `refinement.md` | `/specworks-refine` |
 | `proposal.md`, `specs/**/spec.md`, `tasks.md` | `/specworks-specify` (review may make small, agreed edits) |

@@ -128,15 +128,15 @@ specworks instructions ARTIFACT --change REF [--json]
   "change": "add-short-links",
   "module": "(top)",
   "root": "/work/shortlink",
-  "changeDir": "spec/changes/active/add-short-links",
-  "outputPath": "spec/changes/active/add-short-links/specs/**/spec.md",
+  "changeDir": ".specworks/changes/active/add-short-links",
+  "outputPath": ".specworks/changes/active/add-short-links/specs/**/spec.md",
   "exists": false,
   "optional": false,
   "context": "Python 3.12 library, standard library only. ...",
   "instruction": "Write one delta spec per capability listed in the proposal: ...",
   "template": "# Spec Delta: <!-- capability ref -->\n\n## Purpose\n...",
   "dependencies": [
-    { "id": "proposal", "path": "spec/changes/active/add-short-links/proposal.md", "done": false }
+    { "id": "proposal", "path": ".specworks/changes/active/add-short-links/proposal.md", "done": false }
   ],
   "capabilities": [ { "ref": "links", "prefix": "LINK", "nextId": "REQ-LINK-001", "deltaPath": "specs/links/spec.md", "...": "..." } ],
   "writtenDeltas": []
@@ -173,9 +173,9 @@ specworks check --change REF [--strict] [--json]
 
 ```console
 $ specworks check --change add-short-links
-error   spec/changes/active/add-short-links/specs/links/spec.md:9: REQ-LINK-001: state the requirement with SHALL or MUST
-error   spec/changes/active/add-short-links/specs/links/spec.md:22: AC-LINK-001.2 is under REQ-LINK-002; number it AC-LINK-002.<n>
-warning spec/changes/active/add-short-links/tasks.md: tasks.md is not written yet
+error   .specworks/changes/active/add-short-links/specs/links/spec.md:9: REQ-LINK-001: state the requirement with SHALL or MUST
+error   .specworks/changes/active/add-short-links/specs/links/spec.md:22: AC-LINK-001.2 is under REQ-LINK-002; number it AC-LINK-002.<n>
+warning .specworks/changes/active/add-short-links/tasks.md: tasks.md is not written yet
 add-short-links: INVALID (2 errors, 1 warnings)
 ```
 
@@ -183,7 +183,7 @@ add-short-links: INVALID (2 errors, 1 warnings)
 
 ```console
 $ specworks check --change add-link-expiry
-warning spec/changes/active/add-link-expiry/specs/links/spec.md:22: REQ-LINK-002: this MODIFIED block drops AC-LINK-002.2; copy the whole block from the living spec, or drop a criterion only on purpose (with its tests)
+warning .specworks/changes/active/add-link-expiry/specs/links/spec.md:22: REQ-LINK-002: this MODIFIED block drops AC-LINK-002.2; copy the whole block from the living spec, or drop a criterion only on purpose (with its tests)
 add-link-expiry: valid (0 errors, 1 warnings)
 ```
 
@@ -191,7 +191,7 @@ add-link-expiry: valid (0 errors, 1 warnings)
 
 ```console
 $ specworks check --change add-qr-codes --strict
-warning spec/changes/active/add-qr-codes/tasks.md: tasks.md is not written yet
+warning .specworks/changes/active/add-qr-codes/tasks.md: tasks.md is not written yet
 add-qr-codes: INVALID (0 errors, 1 warnings)
 ```
 
@@ -202,7 +202,7 @@ add-qr-codes: INVALID (0 errors, 1 warnings)
   "name": "add-qr-codes",
   "ref": "add-qr-codes",
   "module": "(top)",
-  "path": "spec/changes/active/add-qr-codes",
+  "path": ".specworks/changes/active/add-qr-codes",
   "phase": "specify",
   "created": "2026-10-17T21:00:45",
   "skipSpecs": false,
@@ -212,7 +212,7 @@ add-qr-codes: INVALID (0 errors, 1 warnings)
   "issues": [
     {
       "level": "warning",
-      "file": "spec/changes/active/add-qr-codes/tasks.md",
+      "file": ".specworks/changes/active/add-qr-codes/tasks.md",
       "line": 0,
       "message": "tasks.md is not written yet"
     }
@@ -306,7 +306,7 @@ $ specworks task undo 1.2 --change add-qr-codes
   "name": "add-qr-codes",
   "ref": "add-qr-codes",
   "module": "(top)",
-  "path": "spec/changes/active/add-qr-codes",
+  "path": ".specworks/changes/active/add-qr-codes",
   "phase": "specify",
   "created": "2026-10-17T21:00:45",
   "skipSpecs": false,
@@ -345,27 +345,27 @@ Give exactly one of `--change`, `--dir` or `--themes`.
 
 ```console
 $ specworks diagrams --change add-short-links
-rendered  spec/changes/active/add-short-links/diagrams/shorten-flow.svg
+rendered  .specworks/changes/active/add-short-links/diagrams/shorten-flow.svg
 ```
 
 **--check**
 
 ```console
 $ specworks diagrams --check --change add-qr-codes
-missing   spec/changes/active/add-qr-codes/diagrams/flow.svg
+missing   .specworks/changes/active/add-qr-codes/diagrams/flow.svg
 $ specworks diagrams --change add-qr-codes
-rendered  spec/changes/active/add-qr-codes/diagrams/flow.svg
+rendered  .specworks/changes/active/add-qr-codes/diagrams/flow.svg
 $ # ... flow.d2 edited ...
 $ specworks diagrams --check --change add-qr-codes
-stale     spec/changes/active/add-qr-codes/diagrams/flow.svg
+stale     .specworks/changes/active/add-qr-codes/diagrams/flow.svg
 ```
 
 **D2 error**
 
 ```console
 $ specworks diagrams --change add-qr-codes
-error     spec/changes/active/add-qr-codes/diagrams/flow.svg
-          d2 failed on flow.d2: /work/shortlink/spec/changes/active/add-qr-codes/diagrams/flow.d2:1:6: maps must be terminated with }
+error     .specworks/changes/active/add-qr-codes/diagrams/flow.svg
+          d2 failed on flow.d2: /work/shortlink/.specworks/changes/active/add-qr-codes/diagrams/flow.d2:1:6: maps must be terminated with }
 ```
 
 **Bad folder**
@@ -381,7 +381,7 @@ error: no folder nothing in the workspace (--dir is relative to its root)
 
 ```console
 $ specworks diagrams --themes
-in use: theme neutral-default, dark_theme dark-mauve  (spec.yml)
+in use: theme neutral-default, dark_theme dark-mauve  (.specworks/config.yml)
 d2:     .../site-packages/pyd2/bin/d2 (pyd2)
      0  neutral-default
      1  neutral-grey

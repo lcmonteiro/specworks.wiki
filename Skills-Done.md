@@ -55,7 +55,7 @@ Done <ref>: closed
 Validate   PASS (2 warnings)
 Living docs  src/auth/docs/: spec.md, requirements.md, design.md
 Requirements  +2 added, 1 modified, 0 removed
-Archived   spec/changes/archive/2026-10-19-add-password-reset/
+Archived   .specworks/changes/archive/2026-10-19-add-password-reset/
 ```
 
 ## Guardrails
@@ -168,12 +168,13 @@ their questions, and write the answers to disk.
 - **On `Result: done`**: report its line and start the next phase.
 - **On `Result: question`**: ask the user the question as it is. Write the
   answer where the next run of the phase reads it, then start a fresh
-  subagent for the same phase with the same prompt:
+  subagent for the same phase with the same prompt (review in a build: see
+  its step 3):
 
   | Question | Where the answer goes |
   |---|---|
   | design: the API | design.md `## Interfaces`: the subagent writes it with a line `Proposed: waiting for the user's agreement`; replace that line with `Agreed with the user` (and the user's changes) |
-  | test, code: the test command | `spec.yml` `commands:` (`test: <command>`) |
+  | test, code: the test command | `.specworks/config.yml` `commands:` (`test: <command>`) |
   | code: an unclear task, an existing test against the spec, new work | the Decision in design.md, or a new task in tasks.md |
   | review: each finding | the finding's `**Decision**:` line in review.md |
 
@@ -257,7 +258,7 @@ their questions, and write the answers to disk.
    Validate   PASS (2 warnings)
    Living docs  src/auth/docs/: spec.md, requirements.md, design.md
    Requirements  +2 added, 1 modified, 0 removed
-   Archived   spec/changes/archive/2026-10-19-add-password-reset/
+   Archived   .specworks/changes/archive/2026-10-19-add-password-reset/
    ```
 
 **Pushing**: after the commit, offer to push the change's branch (the checked-out

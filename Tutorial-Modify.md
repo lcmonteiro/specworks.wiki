@@ -93,7 +93,7 @@ The system SHALL return the original URL for a code it issued that has not expir
 
 ```console
 $ specworks check --change add-link-expiry
-warning spec/changes/active/add-link-expiry/specs/links/spec.md:22: REQ-LINK-002: this MODIFIED block drops AC-LINK-002.2; copy the whole block from the living spec, or drop a criterion only on purpose (with its tests)
+warning .specworks/changes/active/add-link-expiry/specs/links/spec.md:22: REQ-LINK-002: this MODIFIED block drops AC-LINK-002.2; copy the whole block from the living spec, or drop a criterion only on purpose (with its tests)
 add-link-expiry: valid (0 errors, 1 warnings)
 ```
 
@@ -407,7 +407,7 @@ $ specworks close --change add-link-expiry --base main --dry-run --no-run
 would merge links -> src/shortlink/docs/spec.md: ADDED REQ-LINK-003; MODIFIED REQ-LINK-002
 $ specworks close --change add-link-expiry --base main
 merged links -> src/shortlink/docs/spec.md: ADDED REQ-LINK-003; MODIFIED REQ-LINK-002
-archived -> spec/changes/archive/2026-10-17-add-link-expiry
+archived -> .specworks/changes/archive/2026-10-17-add-link-expiry
 ```
 
 REQ-LINK-002 is replaced in place (same position, all three criteria), and

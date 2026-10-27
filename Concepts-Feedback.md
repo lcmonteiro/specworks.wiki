@@ -65,5 +65,5 @@ instead of guessing:
 >
 > `specworks spec show links --json` returns `"nextId": "REQ-LINK-001"` and
 > `"deltaPath": "specs/links/spec.md"`. `/specworks-specify` writes the delta spec
-> to `spec/changes/active/<change>/specs/links/spec.md` and numbers the first
+> to `.specworks/changes/active/<change>/specs/links/spec.md` and numbers the first
 > requirement `REQ-LINK-001`. It never makes up either value.

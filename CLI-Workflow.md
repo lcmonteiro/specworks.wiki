@@ -73,7 +73,7 @@ gate implement: NOT passed
   "name": "add-qr-codes",
   "ref": "add-qr-codes",
   "module": "(top)",
-  "path": "spec/changes/active/add-qr-codes",
+  "path": ".specworks/changes/active/add-qr-codes",
   "phase": "specify",
   "created": "2026-10-17T21:00:45",
   "skipSpecs": false,
@@ -135,7 +135,7 @@ FAILED tests/test_store.py::test_ac_link_001_3_non_http_url_is_rejected[http:///
 
 ```console
 $ specworks run typecheck
-error: no 'typecheck' command configured; add it under commands: in spec.yml (e.g. typecheck: <command>)
+error: no 'typecheck' command configured; add it under commands: in .specworks/config.yml (e.g. typecheck: <command>)
 ```
 
 An unknown key is refused the same way (exit 1): `unknown command 'x'; use one of test, lint, typecheck, build, format`.
@@ -183,7 +183,7 @@ deleted code and test files: 0
   "name": "add-short-links",
   "ref": "add-short-links",
   "module": "(top)",
-  "path": "spec/changes/active/add-short-links",
+  "path": ".specworks/changes/active/add-short-links",
   "phase": "review",
   "created": "2026-10-17T19:55:11",
   "skipSpecs": false,
@@ -264,7 +264,7 @@ not reviewed yet: no review.md (run /specworks-review)
   "name": "add-short-links",
   "ref": "add-short-links",
   "module": "(top)",
-  "path": "spec/changes/active/add-short-links",
+  "path": ".specworks/changes/active/add-short-links",
   "phase": "review",
   "created": "2026-10-17T19:55:11",
   "skipSpecs": false,
@@ -286,6 +286,74 @@ finding also has `doneIn` once a step carried out its proposal.
 **Used by**: [/specworks-build](Skills-Build) (where the next cycle starts),
 [/specworks-specify](Skills-Specify) (findings sent back to specify).
 
+## `specworks merge`
+
+Merge a branch for a change into the current checkout. In
+[/specworks-build](Skills-Build) it merges the test half's worktree branch,
+where both halves have ticked tasks and rewritten the trace. Git merges the
+branch; then:
+
+- No conflict: the merge is committed as git makes it (message
+  `Merge branch '<branch>'`).
+- The only conflicts are the change's `tasks.md` and `traceability.md`:
+  `tasks.md` keeps every tick (a task is done when either side ticked it),
+  `traceability.md` is regenerated, and the merge is committed.
+- Any other conflict, or a `tasks.md` line that differs in more than its box:
+  the merge is aborted (`git merge --abort`), the checkout is left as it was,
+  and the command exits 1 naming the conflicting files.
+
+It refuses before merging when the checkout has uncommitted changes, the
+branch does not exist, or the folder is not in a git repository. Nothing is
+removed afterwards: the worktree and its branch stay.
+
+```text
+specworks merge BRANCH --change REF [--json]
+```
+
+| Option | Meaning |
+|---|---|
+| `BRANCH` | the branch to merge into the current checkout |
+| `--change`, `-c` | the change (required) |
+
+```console
+$ specworks merge worktree-agent-a3006b40 --change add-short-links
+resolved .specworks/changes/active/add-short-links/tasks.md
+resolved .specworks/changes/active/add-short-links/traceability.md
+merged worktree-agent-a3006b40 into the current checkout
+```
+
+`--json` adds `merged` (false only when the branch had nothing to merge),
+`branch` and `resolved` (paths relative to the workspace root) to the change's
+fields:
+
+```json
+{
+  "name": "add-short-links",
+  "ref": "add-short-links",
+  "module": "(top)",
+  "path": ".specworks/changes/active/add-short-links",
+  "phase": "implement",
+  "created": "2026-10-17T19:55:11",
+  "skipSpecs": false,
+  "merged": true,
+  "branch": "worktree-agent-a3006b40",
+  "resolved": [
+    ".specworks/changes/active/add-short-links/tasks.md",
+    ".specworks/changes/active/add-short-links/traceability.md"
+  ]
+}
+```
+
+An aborted merge is an error value with exit 1. Under `--json` it is
+`{"error": ..., "files": [...]}` with the conflicting files:
+
+```text
+error: merge aborted: conflicts in src/shortlink/store.py
+```
+
+**Used by**: [/specworks-build](Skills-Build) (step 2, after the two halves of
+implement).
+
 ## `specworks validate`
 
 The final read-only check before close, in three groups (completeness,
@@ -301,9 +369,11 @@ specworks validate --change REF [--base BRANCH] [--no-run] [--fresh] [--json]
 
 ```console
 $ specworks validate --change add-short-links --base main
-Completeness (7/7)
+Completeness (9/9)
   [ok  ] planning artifacts exist (proposal, specs, tasks)
-  [ok  ] every task is done (specworks task list --pending)
+  [ok  ] every [test] task is done (specworks task list --pending)
+  [ok  ] every [code] task is done (specworks task list --pending)
+  [ok  ] every task with no [test] or [code] marker is done (specworks task list --pending)
   [ok  ] every requirement has code (@req tag)
   [ok  ] every acceptance criterion has a test (@ac tag)
   [ok  ] review.md is written
@@ -331,9 +401,9 @@ add-short-links: PASS (0 critical, 0 warnings)
 
 ```console
 $ specworks validate --change add-short-links --base main --no-run
-Completeness (6/7)
+Completeness (8/9)
   [ok  ] planning artifacts exist (proposal, specs, tasks)
-  [FAIL] every task is done (specworks task list --pending)  -> /specworks-code
+  [FAIL] every [code] task is done (specworks task list --pending)  -> /specworks-code
            2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass
   ...
 add-short-links: FAIL (1 critical, 3 warnings)
@@ -349,14 +419,14 @@ go back to: /specworks-code
   "critical": 1,
   "warnings": 3,
   "groups": {
-    "completeness": { "passed": 6, "total": 7 },
+    "completeness": { "passed": 8, "total": 9 },
     "correctness": { "passed": 5, "total": 8 },
     "coherence": { "passed": 3, "total": 3 }
   },
   "goBackTo": ["/specworks-code"],
   "checks": [
     {
-      "name": "every task is done (specworks task list --pending)",
+      "name": "every [code] task is done (specworks task list --pending)",
       "ok": false,
       "blocking": true,
       "details": ["2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass"],
@@ -395,7 +465,7 @@ $ specworks close --change add-short-links --base main --dry-run --no-run
 would merge links -> src/shortlink/docs/spec.md (new): ADDED REQ-LINK-001, REQ-LINK-002
 $ specworks close --change add-short-links --base main
 merged links -> src/shortlink/docs/spec.md (new): ADDED REQ-LINK-001, REQ-LINK-002
-archived -> spec/changes/archive/2026-10-17-add-short-links
+archived -> .specworks/changes/archive/2026-10-17-add-short-links
 ```
 
 **Existing living spec**
@@ -405,7 +475,7 @@ $ specworks close --change add-link-expiry --base main --dry-run --no-run
 would merge links -> src/shortlink/docs/spec.md: ADDED REQ-LINK-003; MODIFIED REQ-LINK-002
 $ specworks close --change add-link-expiry --base main
 merged links -> src/shortlink/docs/spec.md: ADDED REQ-LINK-003; MODIFIED REQ-LINK-002
-archived -> spec/changes/archive/2026-10-17-add-link-expiry
+archived -> .specworks/changes/archive/2026-10-17-add-link-expiry
 ```
 
 **Refused** (exit 1, nothing written)
@@ -429,7 +499,7 @@ already exists in the archive`.
   "name": "add-link-expiry",
   "ref": "add-link-expiry",
   "module": "(top)",
-  "path": "spec/changes/active/add-link-expiry",
+  "path": ".specworks/changes/active/add-link-expiry",
   "phase": "done",
   "created": "2026-10-17T20:30:12",
   "skipSpecs": false,
@@ -445,7 +515,7 @@ already exists in the archive`.
       "removed": []
     }
   ],
-  "archivedTo": "spec/changes/archive/2026-10-17-add-link-expiry"
+  "archivedTo": ".specworks/changes/archive/2026-10-17-add-link-expiry"
 }
 ```
 

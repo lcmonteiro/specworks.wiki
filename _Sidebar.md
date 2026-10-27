@@ -49,7 +49,7 @@
   - [Specs, tasks and diagrams](CLI-Specs)
   - [Gates, review and close](CLI-Workflow)
 - [Reference](Reference)
-  - [Configuration: `<dir>.yml`](Reference-Configuration)
+  - [Configuration: `.specworks/config.yml`](Reference-Configuration)
   - [Artifacts: instructions and templates](Reference-Artifacts)
   - [Gate checks](Reference-Gates)
   - [Validate checks](Reference-Validate)

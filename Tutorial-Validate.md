@@ -25,9 +25,11 @@ add-short-links: phase review → validate
 
 ```console
 $ specworks validate --change add-short-links --base main
-Completeness (7/7)
+Completeness (9/9)
   [ok  ] planning artifacts exist (proposal, specs, tasks)
-  [ok  ] every task is done (specworks task list --pending)
+  [ok  ] every [test] task is done (specworks task list --pending)
+  [ok  ] every [code] task is done (specworks task list --pending)
+  [ok  ] every task with no [test] or [code] marker is done (specworks task list --pending)
   [ok  ] every requirement has code (@req tag)
   [ok  ] every acceptance criterion has a test (@ac tag)
   [ok  ] review.md is written
@@ -60,14 +62,16 @@ add-short-links: PASS (0 critical, 0 warnings)
   "critical": 0,
   "warnings": 0,
   "groups": {
-    "completeness": { "passed": 7, "total": 7 },
+    "completeness": { "passed": 9, "total": 9 },
     "correctness": { "passed": 8, "total": 8 },
     "coherence": { "passed": 3, "total": 3 }
   },
   "goBackTo": [],
   "checks": [
     { "name": "planning artifacts exist (proposal, specs, tasks)", "ok": true, "blocking": true, "details": [], "group": "completeness", "fix": "/specworks-specify" },
-    { "name": "every task is done (specworks task list --pending)", "ok": true, "blocking": true, "details": [], "group": "completeness", "fix": "/specworks-code" },
+    { "name": "every [test] task is done (specworks task list --pending)", "ok": true, "blocking": true, "details": [], "group": "completeness", "fix": "/specworks-test" },
+    { "name": "every [code] task is done (specworks task list --pending)", "ok": true, "blocking": true, "details": [], "group": "completeness", "fix": "/specworks-code" },
+    { "name": "every task with no [test] or [code] marker is done (specworks task list --pending)", "ok": true, "blocking": true, "details": [], "group": "completeness", "fix": "/specworks-design" },
     { "name": "every requirement has code (@req tag)", "ok": true, "blocking": true, "details": [], "group": "completeness", "fix": "/specworks-code" }
   ]
 }
@@ -84,9 +88,9 @@ With task 2.3 unticked (`specworks task undo 2.3`) and `--no-run`:
 
 ```console
 $ specworks validate --change add-short-links --base main --no-run
-Completeness (6/7)
+Completeness (8/9)
   [ok  ] planning artifacts exist (proposal, specs, tasks)
-  [FAIL] every task is done (specworks task list --pending)  -> /specworks-code
+  [FAIL] every [code] task is done (specworks task list --pending)  -> /specworks-code
            2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass
   ...
 Correctness (6/8)
@@ -110,7 +114,7 @@ go back to: /specworks-code
   "goBackTo": ["/specworks-code"],
   "checks": [
     {
-      "name": "every task is done (specworks task list --pending)",
+      "name": "every [code] task is done (specworks task list --pending)",
       "ok": false,
       "blocking": true,
       "details": ["2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass"],
@@ -136,7 +140,7 @@ go back to: /specworks-code
 > lists them for the critical ones. The skill reports:
 >
 >     Validate add-short-links: FAIL
->     CRITICAL  every task is done: 2.3   -> /specworks-code
+>     CRITICAL  every [code] task is done: 2.3   -> /specworks-code
 >
 > and suggests the earliest phase: `specworks phase code --change
 > add-short-links`, then `/specworks-code add-short-links`. Warnings are listed

@@ -82,7 +82,7 @@ rendered  src/shortlink/docs/diagrams/shorten-flow.svg
 ```console
 $ specworks close --change add-short-links --base main
 merged links -> src/shortlink/docs/spec.md (new): ADDED REQ-LINK-001, REQ-LINK-002
-archived -> spec/changes/archive/2026-10-17-add-short-links
+archived -> .specworks/changes/archive/2026-10-17-add-short-links
 ```
 
 `close` (without `--dry-run`) runs validate again with fresh project
@@ -115,7 +115,7 @@ current version, after change 2, is shown in [Change 2: modifying a capability w
 $ specworks list --archived
 add-short-links                  2026-10-17  closed
 $ specworks status --change add-short-links
-add-short-links (phase: done), archived at spec/changes/archive/2026-10-17-add-short-links
+add-short-links (phase: done), archived at .specworks/changes/archive/2026-10-17-add-short-links
   [ done  ] refinement.md
   [ done  ] proposal.md
   [ done  ] specs/**/spec.md

@@ -33,14 +33,14 @@ $ specworks new add-short-links --json
   "name": "add-short-links",
   "ref": "add-short-links",
   "module": "(top)",
-  "path": "spec/changes/active/add-short-links",
+  "path": ".specworks/changes/active/add-short-links",
   "phase": "refine",
   "created": "2026-10-17T19:55:11",
   "skipSpecs": false
 }
 ```
 
-It creates `spec/changes/active/add-short-links/.change.yaml`:
+It creates `.specworks/changes/active/add-short-links/.change.yaml`:
 
 ```yaml
 name: add-short-links
@@ -60,8 +60,8 @@ $ specworks instructions refinement --change add-short-links --json
   "change": "add-short-links",
   "module": "(top)",
   "root": "/work/shortlink",
-  "changeDir": "spec/changes/active/add-short-links",
-  "outputPath": "spec/changes/active/add-short-links/refinement.md",
+  "changeDir": ".specworks/changes/active/add-short-links",
+  "outputPath": ".specworks/changes/active/add-short-links/refinement.md",
   "exists": false,
   "optional": true,
   "context": "Python 3.12 library, standard library only. ...",
@@ -86,7 +86,7 @@ $ specworks instructions refinement --change add-short-links --json
 After the conversation, and after asking "Ready to record the refinement?"
 (agreeing to answers during the discussion is not permission to write):
 
-[`spec/changes/active/add-short-links/refinement.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/refinement.md):
+[`.specworks/changes/active/add-short-links/refinement.md`](https://github.com/lcmonteiro/specworks/blob/ff448b4ff478fc4763d2269e7f9a3ff88c376a52/examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/refinement.md):
 
 <!-- include: examples/shortlink/spec/changes/archive/2026-10-17-add-short-links/refinement.md -->
 ```markdown
