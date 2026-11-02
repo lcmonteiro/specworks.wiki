@@ -39,8 +39,16 @@ artifacts:
       This is the input for the proposal; it is not a plan.
 
       Sections:
-      - **Problem**: 2-4 sentences. What hurts, for whom, and why now. Quote the
-        user's words where they matter.
+      - **Problem**: 2-4 sentences. What hurts, for whom, and why now.
+        Paraphrase or reference its sources (an issue, a link, a doc) instead
+        of quoting people, and name no individuals.
+      - **Outcomes**: a short list of what a person outside the codebase would
+        see or measure once the change is done: observable results, not the
+        solution. Agree them with the user after the problem and before the
+        options. When an outcome could reasonably go more than one way, offer
+        the alternatives as numbered options with one marked (recommended)
+        instead of choosing silently. A change with no visible outcome says
+        `None: <why>` instead of inventing one.
       - **Context**: What exists today that this touches. Cite concrete files,
         modules, capabilities (from `specworks context`) and their living docs.
         Separate what you OBSERVED in the code from what you ASSUME.
@@ -49,7 +57,8 @@ artifacts:
       - **Options**: 2-3 genuinely different solutions. For each: a one-line
         summary, how it works at a high level, pros, cons, rough effort (S/M/L),
         and the capabilities it would touch. Include "do nothing / minimal" when
-        it is a real option.
+        it is a real option. Weigh each option against the outcomes: say which
+        outcomes it meets and which it fails.
       - **Recommendation**: The option you recommend and why, in a few lines.
         Leave it as "Pending" if the user has not agreed yet.
       - **Open Questions**: Questions that must be answered before proposing.
@@ -70,11 +79,14 @@ artifacts:
     requires: [refinement]
     instruction: |
       State WHY this change is needed and WHAT changes. If refinement.md exists,
-      build on its chosen option; do not repeat its analysis.
+      build on its chosen option and its outcomes; do not repeat its analysis.
+      Every outcome of the refinement is covered by a requirement or listed
+      under Out of Scope.
 
       Sections:
       - **Why**: 1-3 sentences. The problem or opportunity and why now.
-      - **What Changes**: bullets, specific. Mark breaking changes with **BREAKING**.
+      - **What Changes**: bullets, specific, built from the chosen option and
+        the outcomes. Mark breaking changes with **BREAKING**.
       - **Capabilities**: the contract with the specs step. List every capability
         whose BEHAVIOUR changes, by reference (`name` in this module,
         `module:name` elsewhere, as in `specworks context`):
@@ -85,6 +97,7 @@ artifacts:
         Each one gets a delta spec. A change with no behaviour change (pure
         refactor, tooling, docs) lists none and is marked with
         `specworks skip-specs --change <ref>` - never invent a requirement to pass validation.
+      - **Related requirements**: every living requirement that `specworks spec find` returns for the change's commands, flags, config keys and file names, as `REQ-… modified` or `REQ-… left: <reason>`; `None` when there is none.
       - **Impact**: code, APIs, data, dependencies and systems affected.
       - **Out of Scope**: what this change deliberately does not do.
 
@@ -142,26 +155,36 @@ artifacts:
     optional: true
     instruction: |
       Explain HOW the change will be built. Write it only when one applies:
-      cross-cutting change (several modules or capabilities), new dependency or
-      architectural pattern, data model or API change, security, performance or
-      migration risk, or real ambiguity worth deciding before coding. Otherwise
-      skip it and say so.
+      cross-cutting change (several modules or capabilities), a change that
+      adds, removes or moves components or changes the dependencies between
+      them, new dependency or architectural pattern, data model or API change,
+      security, performance or migration risk, or real ambiguity worth
+      deciding before coding. Otherwise skip it and say so.
 
       Sections:
       - **Context**: current state and constraints that shape the approach (link
         to proposal.md for motivation instead of repeating it).
       - **Goals / Non-Goals**: design-level boundaries only.
       - **Decisions**: each choice with the alternatives considered and why.
-        Reference requirement IDs a decision serves.
+        Reference requirement IDs a decision serves. A change whose tests
+        check text (skill wording, templates, instructions) lists the exact
+        phrases under **Pinned wording**: the test half asserts them and the
+        code half writes them, both verbatim.
       - **Interfaces**: public APIs, data shapes, events or CLI surfaces the
         change adds or extends. Name them precisely, each with its file in a
         code span (`src/auth/reset.py`). The design phase settles this
         section with the user and creates the stubs; tests are written
         against it. Write "None" when the API does not change.
-      - **Diagrams**: only where a picture explains what text cannot - a
-        sequence diagram for a new flow, a state diagram for a lifecycle, a
-        component diagram for a change across modules or services, a data
-        model for new tables. Usually 0-3 per design.
+      - **Diagrams**: a change that adds, removes or moves components, or
+        changes the dependencies between them, gets one block diagram per
+        capability whose structure changes, named after it
+        (`diagrams/<capability>-blocks.d2`): that capability's structure after
+        the change (components as nested containers, every connection
+        labelled with what flows); otherwise the section says "No structural
+        change". The other kinds stay optional,
+        only where a picture explains what text cannot - a sequence diagram
+        for a new flow, a state diagram for a lifecycle, a data model for new
+        tables. Usually 0-3 per design.
       - **Risks / Trade-offs**: `[risk] -> mitigation`.
       - **Migration / Rollback**: when deployment or data needs steps.
       - **Open Questions**: only ones that do not change specs, approach or
@@ -213,6 +236,9 @@ artifacts:
         specs and design, so a `[code]` task never depends on a `[test]` task.
         `specworks check` warns when criteria have no `[test]` task or
         requirements no `[code]` task.
+      - A [code] task is verified by lint, typecheck or observable behaviour, never by the test half's tests or the suite:
+        the suite runs in `gate implement` after the merge. `specworks check` warns when a
+        `[code]` task names a `[test]` task or `specworks run test`.
       - REMOVED requirements get a task that deletes their code and tests.
       - Resolve design.md Open Questions that would change the tasks before
         writing them.
@@ -290,6 +316,10 @@ artifacts:
 
 <!-- What hurts, for whom, and why now -->
 
+## Outcomes
+
+- <!-- What a person outside the codebase sees or measures once the change is done, or "None: <why>" -->
+
 ## Context
 
 **Observed:**
@@ -312,6 +342,7 @@ artifacts:
 - **Cons:**
 - **Effort:** S | M | L
 - **Touches:** <!-- capabilities -->
+- **Outcomes:** <!-- which outcomes it meets, and which it fails -->
 
 ### Option B: <!-- name -->
 
@@ -321,6 +352,7 @@ artifacts:
 - **Cons:**
 - **Effort:** S | M | L
 - **Touches:** <!-- capabilities -->
+- **Outcomes:** <!-- which outcomes it meets, and which it fails -->
 
 ## Recommendation
 
@@ -361,6 +393,10 @@ artifacts:
 ### Modified Capabilities
 
 - `<!-- ref -->`: <!-- which requirements change -->
+
+## Related requirements
+
+<!-- REQ-… modified, or REQ-… left: <reason>; None when spec find found none -->
 
 ## Impact
 
@@ -443,7 +479,11 @@ Settled in the design phase; "None" when the API does not change. -->
 
 ## Diagrams
 
-<!-- Optional. Write diagrams/<name>.d2, run `specworks diagrams --change <ref>`, then embed:
+<!-- A change that adds, removes or moves components, or changes the dependencies between them,
+gets one block diagram per capability whose structure changes, of that structure after it,
+named diagrams/<capability>-blocks.d2; otherwise write "No structural change".
+Other diagrams (flows, states, tables) are optional.
+Write diagrams/<name>.d2, run `specworks diagrams --change <ref>`, then embed:
 ![Password reset flow (REQ-AUTH-003)](diagrams/reset-flow.svg)
 -->
 

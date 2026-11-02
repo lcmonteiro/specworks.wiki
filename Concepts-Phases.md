@@ -13,7 +13,7 @@ gates, tasks (`[test]`, `[code]`) and review steps.
 
 | Phase | Skill | Output |
 |---|---|---|
-| refine | `/specworks-refine` | `refinement.md`: problem, context, constraints, options, recommendation |
+| refine | `/specworks-refine` | `refinement.md`: problem, outcomes, context, constraints, options, recommendation |
 | specify | `/specworks-specify` | `proposal.md`, delta specs (requirements + acceptance criteria), `design.md`, `tasks.md`, `traceability.md` |
 | design | `/specworks-design` | the API decided with you, recorded under Interfaces in `design.md`, created as stubs that build |
 | implement | `/specworks-test` (test half), `/specworks-code` (code half) | failing tests tagged `@ac` for every acceptance criterion; real code replacing the stubs with `@req` tags. Each half works only from the specs and design, so `/specworks-build` runs them in parallel |

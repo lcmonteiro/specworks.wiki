@@ -41,13 +41,18 @@ sequenceDiagram
 | Tool | Installed files | How to run a phase |
 |---|---|---|
 | Claude Code | `.claude/skills/specworks-*/SKILL.md` | `/specworks-refine`, or just ask ("let's refine ...") |
-| GitHub Copilot | `.github/skills/specworks-*/SKILL.md` and `.github/prompts/specworks-*.prompt.md` | `/specworks-refine` in Copilot Chat (agent mode), or just ask |
+| GitHub Copilot | `.github/skills/specworks-*/SKILL.md`, or `.claude/skills/` when Claude Code is chosen too (Copilot reads it) | `/specworks-refine` in Copilot Chat (agent mode), or just ask |
+
+The chosen tools are saved as `tools:` in the config, and the skills go to the
+fewest folders that cover them ([Configuration](Reference-Configuration#tools)).
 
 | Skill | Phase(s) | Goal |
 |---|---|---|
+| [/specworks-onboard](Skills-Onboard) | — | read-only: where the project stands, the next skill, the basic loop, your questions |
+| [/specworks-start](Skills-Start) | — | set up a project with no code yet: tooling, structure, capabilities and their folders |
 | [/specworks-adopt](Skills-Adopt) | — | set specworks up on an existing project; map capabilities |
 | [/specworks-baseline](Skills-Baseline) | refine → specify → design → implement → review | record what one capability already does as a `baseline-<capability>` change, no behaviour change |
-| [/specworks-refine](Skills-Refine) | refine | understand the problem, compare options → `refinement.md` |
+| [/specworks-refine](Skills-Refine) | refine | understand the problem and its expected outcomes, compare options → `refinement.md` |
 | [/specworks-specify](Skills-Specify) | specify | proposal, delta specs (REQ/AC), design notes, tasks, traceability |
 | [/specworks-design](Skills-Design) | design | decide the API with you, record it in `design.md`, create stubs |
 | [/specworks-test](Skills-Test) | implement (test half) | failing tests tagged `@ac`, one or more per criterion, from the specs and design only |
@@ -65,11 +70,14 @@ The skills call the CLI from a terminal, so the agent needs terminal access
 
 Blocks of text are written once, in `src/specworks/skills/_shared/`, and
 filled into every skill that marks its place with
-`<!-- specworks:include <name> -->` when the skills are installed. Two of them
-are `running-cli` and `picking-the-change`; the others are `asking-the-user`
-(every stop for you ends with one closing question: yes/no, or numbered
-options with one marked recommended) and `phase-subagents` (how
-`/specworks-build` and `/specworks-done` run each phase in a fresh subagent).
+`<!-- specworks:include <name> -->` when the skills are installed; an include
+can pass parameters (`<!-- specworks:include <name> key=value -->`, filling
+`{{key}}` in the shared text). Two of them are `running-cli` and
+`picking-the-change`; the others include `asking-the-user` (every stop for you
+ends with one closing question: yes/no, or numbered options with one marked
+recommended), `phase-subagents` (how `/specworks-build` and `/specworks-done`
+run each phase in a fresh subagent), `committing` (commit the phase with
+`specworks commit`), `back-from-review` and `start-implement`.
 
 **Running the CLI** (every skill):
 

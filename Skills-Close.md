@@ -20,9 +20,9 @@ capabilities, the config: no code, tests or delta specs.
 | 1 | Start the phase | `specworks start close --change <ref>` | `gate validate` (the same checks as `specworks validate`); failures point to `-> /specworks-<phase>`, and it stops. It also stops when `/specworks-validate` reported FAIL in this conversation (its reading included) and nothing changed since, because the gate cannot see that reading |
 | 2 | Register new capabilities | `specworks spec show <ref> --json` (`"new": true`), then `specworks capability add <name> --path <code path> [--module <m>] [--prefix <P>] [--description "<one line>"]` | asks "Register `<name>` in `<module>` at `<code path>`? (yes/no)" (on no, takes your module and path); keeps the prefix the delta's IDs already use |
 | 3 | Show the merge plan | `specworks close --change <ref> --dry-run --no-run` | per capability: living spec (new or existing), requirements ADDED / MODIFIED / REMOVED. `--no-run` (only with `--dry-run`) skips test, lint and typecheck, which step 1 just ran; step 5 runs them again before anything is written. Asks "Merge and archive? (yes/no)" |
-| 4 | Living design and architecture | `specworks context --json` (`docsPath`); `specworks diagrams --dir <docsPath>` | where to write `design.md`, `architecture.md`, `diagrams/`; done before archiving, because the change folder moves in step 5 |
+| 4 | Living design and its diagrams | `specworks context --json` (`docsPath`); `specworks diagrams --dir <docsPath>` | where to write `design.md` and `diagrams/`; the change's block diagram (`diagrams/<capability>-blocks.d2`) replaces the living one when the change was structural; done before archiving, because the change folder moves in step 5 |
 | 5 | Merge and archive | `specworks close --change <ref>` | `merged ... -> ...`, `archived -> ...` |
-| 6 | Report and stop | — | docs written, requirements changed, capabilities registered, archive path; the living docs, the archive and the code were committed together by the skill; asks "Push `<branch>`? (yes/no)", pushes with `git push -u origin <branch>` on yes and relays the pull request link the remote prints (or builds one for github.com and gitlab.com). After a `baseline-<capability>` change it names the next capability with 0 requirements in `specworks spec list` (`/specworks-baseline <capability>`), or, when none is left, that new work starts with `/specworks-refine`, the waiting `fix-*` changes of suspected bugs first. Ends with numbered options, e.g. `1. Commit and open a PR (recommended)`, `2. /specworks-baseline <next capability>`, `3. Stop here` |
+| 6 | Report and stop | — | docs written, requirements changed, capabilities registered, archive path; the living docs, the archive and the code were committed together by the skill (`specworks commit`, subject `<ref>: close`); asks "Push `<branch>`? (yes/no)", pushes with `git push -u origin <branch>` on yes and relays the pull request link the remote prints (or builds one for github.com and gitlab.com). After a `baseline-<capability>` change it names the next capability with 0 requirements in `specworks spec list` (`/specworks-baseline <capability>`), or, when none is left, that new work starts with `/specworks-refine`, the waiting `fix-*` changes of suspected bugs first. Ends with numbered options, e.g. `1. Commit and open a PR (recommended)`, `2. /specworks-baseline <next capability>`, `3. Stop here` |
 
 ## What `specworks close` does
 
@@ -40,8 +40,10 @@ capabilities, the config: no code, tests or delta specs.
 The lasting design of the capability as it is now, not the story of the
 change: Overview, Decisions (each with why, alternatives, and the change that
 introduced it), Interfaces, Constraints. Decisions review.md overturned are
-dropped; task-level detail is left out. `architecture.md` only when the change
-altered structure.
+dropped; task-level detail is left out. It keeps one block diagram of the
+capability as it is now: the change's `diagrams/<capability>-blocks.d2`
+replaces it when the change altered structure, and otherwise ("No structural
+change") it stays as it was. There is no separate `architecture.md`.
 
 ## Guardrails
 
@@ -62,7 +64,7 @@ altered structure.
 ````markdown
 ---
 name: specworks-close
-description: Close phase of spec-driven development - fold a verified change into the project's living documentation next to the code (spec, requirements index, design, architecture, diagrams), register new capabilities, and archive the change. Use when a specworks change has passed validate and the user wants to finish it, or says "close the change", "archive the change", "merge the specs" or "specworks close".
+description: Close phase of spec-driven development - fold a verified change into the project's living documentation next to the code (spec, requirements index, design, diagrams), register new capabilities, and archive the change. Use when a specworks change has passed validate and the user wants to finish it, or says "close the change", "archive the change", "merge the specs" or "specworks close".
 allowed-tools: Bash(specworks:*), Bash(uv run specworks:*), Bash(uvx --from git+https://github.com/lcmonteiro/specworks specworks:*), Bash(git add:*), Bash(git commit:*), Read, Grep, Glob, Write, Edit
 ---
 
@@ -161,7 +163,7 @@ next step the same way: the next skill (recommended), any alternative, and
    requirements added, modified and removed. Ask: "Merge and archive? (yes/no)"
    Nothing is written until the user agrees.
 
-4. **Update the living design and architecture (before archiving)**
+4. **Update the living design and its diagrams (before archiving)**
 
    The change folder moves in the next step, so do this first. For each
    capability the change touched, in its docs folder (`docsPath` from
@@ -172,12 +174,16 @@ next step the same way: the next skill (recommended), any alternative, and
      (public APIs, data shapes, events), Constraints. Fold in the decisions
      from the change's design.md that still hold; drop the ones review.md
      overturned; leave out task-level detail.
-   - **architecture.md**: only when the change altered structure: components
-     and their responsibilities, dependencies between modules and services,
-     data flows, deployment units.
-   - **diagrams**: copy the change's diagrams that describe the system as it
-     now is into `<docsPath>/diagrams/` (the `.d2` source; update it if
-     review changed the design), render them and embed them:
+   - **block diagram**: `design.md` keeps one block diagram of the capability
+     as it is now. When the change's design has a block diagram of this
+     capability (`diagrams/<capability>-blocks.d2`, a structural change), it
+     replaces the living one in `<docsPath>/diagrams/` (the `.d2` source;
+     update it if review changed the design) and is embedded in the living
+     `design.md`; when it has none for this capability, or says "No
+     structural change", the living one stays as it is.
+   - **other diagrams**: copy the change's diagrams that describe the system
+     as it now is into `<docsPath>/diagrams/` too. Render them all and embed
+     them:
      ```bash
      specworks diagrams --dir "<docsPath>"
      ```
@@ -197,21 +203,24 @@ next step the same way: the next skill (recommended), any alternative, and
    `.specworks/changes/archive/<date>-<name>/`.
 
 **Committing**: once this phase's gate has passed (a phase with no gate: once its
-artifact is written), and before the closing question, commit its work:
-- stage explicit paths only: the change folder and the files this phase wrote
-  or changed; never `git add -A`, and never a whole-folder add;
-- name any unrelated dirty or untracked file in the report and leave it out of
-  the commit;
-- the message follows the project's commit convention when one exists (a commit
-  skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project `context`),
-  otherwise `<ref>: <phase>`, with the ref and the phase in the body or a
-  trailer when the convention allows;
+artifact is written), and before the closing question, commit with specworks commit --change "<ref>":
+- it stages the change folder and every file that changed since the phase
+  started, and nothing else (never `git add -A`); do not stage or commit by
+  hand;
+- the subject is `<ref>: <phase>`; when the project has a commit convention (a
+  commit skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project
+  `context`), follow it with `--message "<subject>"` and add its trailers with
+  `--trailer "Key: value"` (repeat it, in order);
+- name in the report the files it lists as left out (dirty before the phase
+  started, not committed) and as already dirty when the phase started
+  (committed whole);
+- `nothing to commit` is not an error: go on;
 - never push: only `/specworks-close` and `/specworks-done` offer that.
 
 6. **Report and stop**
 
    Summarize: living docs written per capability (spec, requirements, design,
-   architecture, diagrams), requirements added / modified / removed,
+   diagrams), requirements added / modified / removed,
    capabilities registered, and the archive path. The living docs, the archive
    and the code are already committed together (above).
 

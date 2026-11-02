@@ -17,6 +17,7 @@ set-up. These are the commands it runs.
 $ specworks init --tools claude
 created .specworks/config.yml
 ready   .specworks/changes/active/
+saved   tools: [claude] in .specworks/config.yml
 tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
 skill   .claude/skills/specworks-baseline/SKILL.md
@@ -25,17 +26,21 @@ skill   .claude/skills/specworks-close/SKILL.md
 skill   .claude/skills/specworks-code/SKILL.md
 skill   .claude/skills/specworks-design/SKILL.md
 skill   .claude/skills/specworks-done/SKILL.md
+skill   .claude/skills/specworks-onboard/SKILL.md
 skill   .claude/skills/specworks-refine/SKILL.md
 skill   .claude/skills/specworks-review/SKILL.md
 skill   .claude/skills/specworks-specify/SKILL.md
+skill   .claude/skills/specworks-start/SKILL.md
 skill   .claude/skills/specworks-test/SKILL.md
 skill   .claude/skills/specworks-validate/SKILL.md
 ```
 
-The twelve skills are one per phase (`refine`, `specify`, `design`, `review`,
+The fourteen skills are one per phase (`refine`, `specify`, `design`, `review`,
 `validate`, `close`), `test` and `code` for the two halves of the implement
 phase, `build` (design → implement → review in cycles), `done` (validate →
-close), and `adopt` and `baseline` for projects that already have code. After
+close), `adopt` and `baseline` for projects that already have code, `start`
+for a project with no code yet, and `onboard`, a read-only guide to where the
+project stands and what to run next. After
 `uv tool upgrade specworks`, `specworks update` brings a project's installed
 skills up to the new version; `specworks context` says when they are out of
 date ([`specworks update`](CLI-Project#specworks-update)).

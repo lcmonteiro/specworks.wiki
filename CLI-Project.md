@@ -33,20 +33,37 @@ specworks init [PATH] [--name NAME] [--diagram-theme THEME]
 | `--name` | folder name | module name when linking to a parent project |
 | `--diagram-theme` | `neutral-default` | diagram theme for the workspace, by name or number (`specworks diagrams --themes`) |
 | `--no-link` | | do not register as a module of a parent specworks project |
-| `--tools` | `auto` | AI tools to install skills for: `auto` (detected; all if none), `all`, or a list of `claude`, `copilot` |
+| `--tools` | the saved choice, else `auto` | AI tools to install skills for: `auto` (detected; all if none), `all`, or a list of `claude`, `copilot`; saved in the config as `tools:` |
 | `--no-skills` | | do not install agent skills |
 
 Run under an existing project, `init` creates a module and links it to its
 parent (unless `--no-link`); the module is named after its folder, or
 `parent/child` when nested. Inside a project it refuses a folder that already
 holds a module. The skills are installed once, at
-the workspace root, and shared by the modules. A `--diagram-theme` that cannot
+the workspace root, and shared by the modules.
+
+**Where the skills go.** Each tool declares the folders it reads, and the skills
+go to the fewest folders that cover the chosen tools: Claude Code reads
+`.claude/skills/`, and GitHub Copilot reads `.github/skills/` (preferred),
+`.claude/skills/` and `.agents/skills/`. So `claude`, or `claude,copilot`
+(`all`), installs into `.claude/skills/` only, and `copilot` alone into
+`.github/skills/`. specworks no longer writes Copilot prompt files
+(`.github/prompts/*.prompt.md`): the skills are the slash commands. Stale
+`specworks-` prompt files and skills in a folder no chosen tool needs are
+removed, and your own files are never touched.
+
+**The saved choice.** The tools installed are saved as `tools:` in the
+top-level config (a module that sets it is refused), and `init`, `skills` and
+`update` use the saved choice when `--tools` is not given. `init` in a terminal
+with no saved choice asks which tools the project uses, offering the detected
+ones as the default; without a terminal it uses `auto`. A `--diagram-theme` that cannot
 be applied (for a module, the theme is the workspace's) prints a note.
 
 ```console
 $ specworks init --tools claude
 created .specworks/config.yml
 ready   .specworks/changes/active/
+saved   tools: [claude] in .specworks/config.yml
 tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
 skill   .claude/skills/specworks-baseline/SKILL.md
@@ -55,9 +72,11 @@ skill   .claude/skills/specworks-close/SKILL.md
 skill   .claude/skills/specworks-code/SKILL.md
 skill   .claude/skills/specworks-design/SKILL.md
 skill   .claude/skills/specworks-done/SKILL.md
+skill   .claude/skills/specworks-onboard/SKILL.md
 skill   .claude/skills/specworks-refine/SKILL.md
 skill   .claude/skills/specworks-review/SKILL.md
 skill   .claude/skills/specworks-specify/SKILL.md
+skill   .claude/skills/specworks-start/SKILL.md
 skill   .claude/skills/specworks-test/SKILL.md
 skill   .claude/skills/specworks-validate/SKILL.md
 ```
@@ -67,16 +86,19 @@ never run it on their own: on `"root": null` they stop and ask.
 
 ## `specworks skills`
 
-Install or refresh the agent skills, e.g. after upgrading specworks. Shared
-text (`<!-- specworks:include ... -->`) is filled in at install time.
+Install or refresh the agent skills, e.g. after upgrading specworks, and
+change the tools with `--tools` (saved in the config; the skills of a tool you
+drop are removed). Shared text (`<!-- specworks:include ... -->`, with its
+parameters) is filled in at install time.
 
 ```text
 specworks skills [--tools auto|all|claude,copilot]
 ```
 
 ```console
-$ specworks skills --tools claude
-tools   Claude Code
+$ specworks skills --tools claude,copilot
+saved   tools: [claude, copilot] in .specworks/config.yml
+tools   Claude Code, GitHub Copilot
 skill   .claude/skills/specworks-adopt/SKILL.md
 ...
 skill   .claude/skills/specworks-validate/SKILL.md
@@ -85,8 +107,8 @@ skill   .claude/skills/specworks-validate/SKILL.md
 ## `specworks update`
 
 Bring the installed skills up to date after upgrading specworks
-(`uv tool upgrade specworks`). It keeps the tools already installed (`auto`
-when there are none), rewrites only the skill files that differ, and removes
+(`uv tool upgrade specworks`). It keeps the tools saved in the config (else
+those with skills installed, else `auto`), rewrites only the skill files that differ, and removes
 skills specworks no longer ships. Run from a module, it updates the workspace
 root's skills. [`context`](#specworks-context) warns when they are out of date.
 
@@ -186,6 +208,49 @@ lines are `skills:  outdated (1 files)` and
 | `skills` | the installed skills: `state` is `current`, `outdated` or `none`; `files` lists each one that differs, with the `reason` (`changed`, ...) |
 
 **Used by**: every skill, first step ([0. Set up the project](Tutorial-Setup)).
+
+## `specworks config set`
+
+Set a command, the context or the branch setting in a config, keeping its
+comments.
+
+```text
+specworks config set KEY [VALUE] [--file PATH|-] [--module NAME] [--json]
+```
+
+| Argument / option | Meaning |
+|---|---|
+| `KEY` | `commands.test`, `commands.lint`, `commands.typecheck`, `commands.build`, `commands.format`, `context` or `branch_per_change` |
+| `VALUE` | the new value; an empty value (`""`) clears the key. `branch_per_change` takes `true` or `false` |
+| `--file PATH` | read the value from a file instead (`-` for standard input), e.g. for a multi-line `context` |
+| `--module NAME` | set it in that module's config instead of the current one |
+
+`branch_per_change` is only valid in the top-level config. The file is
+rewritten in place with its comments kept, reloaded to check it, and restored
+as it was when the result is not valid. An unknown key, a value that is neither
+`true` nor `false` for `branch_per_change`, or no value at all is an error
+(exit 1) and changes nothing.
+
+```console
+$ specworks config set commands.test "uv run pytest"
+set commands.test in .specworks/config.yml
+$ printf 'Python 3.12 service.\nUse uv.\n' | specworks config set context --file -
+set context in .specworks/config.yml
+$ specworks config set branch_per_change false
+set branch_per_change in .specworks/config.yml
+$ specworks config set commands.lint "uv run ruff check ." --json
+{
+  "key": "commands.lint",
+  "value": "uv run ruff check .",
+  "config": ".specworks/config.yml",
+  "module": "(top)"
+}
+$ specworks config set foo bar
+error: unknown config key 'foo'; use one of: context, commands.test, commands.lint, commands.typecheck, commands.build, commands.format, branch_per_change
+```
+
+**Used by**: [/specworks-adopt](Skills-Adopt) and [/specworks-start](Skills-Start),
+to write the commands and the context.
 
 ## `specworks module add` / `module list`
 

@@ -16,14 +16,14 @@ request says "build" or "fix". It stops with "The plan is ready for review."
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
 | 1 | Pick the change, enter the phase | `specworks context --json`; `specworks new ... --json` when none fits; `specworks phase specify --change <ref>` | `root: null` → asks "Run `specworks init` here? (yes/no)". The change you named, else the only one in `changes` (several: numbered options, the most recent recommended); none fits → creates one as [/specworks-refine](Skills-Refine) does (refinement is optional for small changes). Announces `Using change: <ref>` |
-| 2 | Load what exists | `specworks status --change <ref> --json` | `artifacts[].status`: every `done` artifact is re-read from disk, `refinement.md` first (its recommendation and open questions drive the proposal); an existing planning artifact is continued, not overwritten. Anything that would change scope, behaviour, compatibility or criteria is asked with options and a recommendation; small details are decided and recorded as assumptions in the proposal |
+| 2 | Load what exists | `specworks status --change <ref> --json` | `artifacts[].status`: every `done` artifact is re-read from disk, `refinement.md` first (its outcomes, recommended option and open questions drive the proposal; every outcome is covered by a requirement or listed under Out of Scope); an existing planning artifact is continued, not overwritten. Anything that would change scope, behaviour, compatibility or criteria is asked with options and a recommendation; small details are decided and recorded as assumptions in the proposal |
 | 2b | Back from review? | `specworks cycle --change <ref> --json` | `open[]` with `"phase": "specify"`: the agreed proposals to carry out, and nothing more |
-| 2c | Related capabilities | `specworks spec show <ref> --json`, `specworks spec list --json` | existing requirements; reuse an existing capability instead of a near-duplicate |
-| 3 | Proposal | `specworks instructions proposal --change <ref> --json` | `template`, `instruction`, `outputPath`. The Capabilities section is the contract for step 4; a new capability names its owning module and code path |
+| 2c | Related capabilities and requirements | `specworks spec show <ref> --json`, `specworks spec list --json`, `specworks spec find <term>... --json` | existing requirements; reuse an existing capability instead of a near-duplicate. `spec find` with the change's commands, flags, config keys and file names lists the living requirements that already describe what it touches, in every module; each one becomes a MODIFIED block or is left with a one-line reason, recorded under `## Related requirements` in the proposal |
+| 3 | Proposal | `specworks instructions proposal --change <ref> --json` | `template`, `instruction`, `outputPath`. What Changes is built from the chosen option and the outcomes; `## Related requirements` lists `REQ-… modified` or `REQ-… left: <reason>` (or `None`). The Capabilities section is the contract for step 4; a new capability names its owning module and code path |
 | 4 | Delta specs | `specworks instructions specs --change <ref> --json`, then `specworks check --change <ref>` | per capability `deltaPath`, `prefix`, `nextId` (also `specworks spec show` for a new capability); then every `error` of `check` to fix (`tasks.md is not written yet` is expected) |
-| 5 | **Pause**: confirm | (a table: capability, requirement, criterion, plus assumptions) | asks "Are these the right requirements and acceptance criteria? (yes/no)" and **stops**; your corrections, `check` again; continues only on your confirmation, never on earlier answers |
-| 6 | Design (when needed) | `specworks instructions design --change <ref> --json`; `specworks diagrams --change <ref>` | whether a design applies (else skipped, with one line why); when written, it names the interfaces the test half will target and resolves open questions that would change the tasks. D2 errors to fix; if d2 cannot run, keeps the `.d2` files and passes the error on |
-| 7 | Tasks | `specworks instructions tasks --change <ref> --json` | the rules: grouped, `N.M`, IDs, verification, failing tests (`@ac`) before implementation (`@req`) in each group, every criterion covered; each implement task marked `[test]` or `[code]` for the half that does it (`check` warns when a half has none) |
+| 5 | **Pause**: confirm | (a table: capability, requirement, criterion; then the related requirements, modified or left, and the assumptions) | asks "Are these the right requirements and acceptance criteria? (yes/no)" and **stops**; your corrections, `check` again; continues only on your confirmation, never on earlier answers |
+| 6 | Design (when needed) | `specworks instructions design --change <ref> --json`; `specworks diagrams --change <ref>` | whether a design applies (else skipped, with one line why); when written, it names the interfaces the test half will target and resolves open questions that would change the tasks. A change that adds, removes or moves components, or changes their dependencies, gets one block diagram per capability (`diagrams/<capability>-blocks.d2`, which close carries into the living `design.md`); otherwise `## Diagrams` says "No structural change". When tests will check exact text, the phrases are listed as **Pinned wording** under `## Decisions`. D2 errors to fix; if d2 cannot run, keeps the `.d2` files and passes the error on |
+| 7 | Tasks | `specworks instructions tasks --change <ref> --json` | the rules: grouped, `N.M`, IDs, verification, failing tests (`@ac`) before implementation (`@req`) in each group, every criterion covered; each implement task marked `[test]` or `[code]` for the half that does it (`check` warns when a half has none). A `[code]` task is verified with lint, typecheck or observable behaviour, never with the tests or the suite: `check` warns when one names a `[test]` task or `specworks run test` |
 | 8 | Validate, trace, gate | `specworks check`; `specworks trace --write`; `specworks gate specify` | errors to fix, warnings to fix or explain; test and code columns of the trace are empty at this phase; the gate must pass, it is what `/specworks-design` and `/specworks-build` check first |
 | 9 | Report and stop | `specworks status --change <ref>` | change and location, each artifact in one line, requirements and criteria per capability, assumptions, review findings marked `done in specify`. Ends with `1. /specworks-build <ref> (recommended)`, `2. /specworks-design <ref>` or `3. Stop here` |
 
@@ -44,8 +44,8 @@ From the `specs` instruction ([Artifacts: instructions and templates](Reference-
 ## Coming back from review
 
 When review sends a finding back with `back to specify: ...`, this skill
-carries out exactly that proposal, then adds under the finding in
-`review.md`:
+carries out exactly that proposal, then records it under the finding in
+`review.md` with `specworks finding done R<n> --in specify --change <ref> "..."`:
 
 ```markdown
   - done in specify: ADDED REQ-LINK-003 with AC-LINK-003.1
@@ -153,17 +153,19 @@ next step the same way: the next skill (recommended), any alternative, and
    ```
 
    Re-read from disk every artifact that is `done` (the user may have edited
-   it), starting with `refinement.md` if present: its recommended option and
-   open questions drive the proposal. If a planning artifact already exists,
-   continue from it instead of overwriting it.
+   it), starting with `refinement.md` if present: its outcomes, recommended
+   option and open questions drive the proposal. Every outcome is covered by
+   a requirement or listed under Out of Scope. If a planning artifact already
+   exists, continue from it instead of overwriting it.
 
    **Back from review**: if the change has a `review.md`, list its open
    findings with `specworks cycle --change "<ref>" --json`. Those with
    `"phase": "specify"` are why the change is back here: carry out the agreed
    proposal in each one's Decision (`back to specify: ...`) in the delta
    specs, tasks and design.md, and nothing more. Once `gate specify` passes
-   (step 8), add a line under each of those findings in review.md:
-   `  - done in specify: <what changed, with the IDs added or modified>`.
+   (step 8), record it under each of those findings:
+   `specworks finding done R<n> --in specify --change "<ref>" "<what changed, with the IDs added or modified>"`
+   (it writes `done in specify: ...`).
    Leave its box open (`- [ ]`): review ticks it once tests and code follow,
    and `specworks cycle` now starts the next build cycle at design instead of
    handing the change back to specify.
@@ -174,6 +176,17 @@ next step the same way: the next skill (recommended), any alternative, and
    specworks spec show "<ref>" --json      # one capability: requirements, prefix, nextId, deltaPath
    specworks spec list --json              # every capability of the workspace
    ```
+
+   Then find the living requirements that already describe what the change
+   touches, in every capability and module, with the change's terms (its
+   commands, flags, config keys and file names):
+   ```bash
+   specworks spec find "<term>" ... --json
+   ```
+   Decide for each match: a MODIFIED block in the delta, or a one-line reason to leave it.
+   Record every match in the proposal under `## Related requirements`, as
+   `REQ-… modified` or `REQ-… left: <reason>` (`None` when there is none), so
+   no older requirement is left to contradict the delta.
 
    Ask the user about anything that would change scope, observable behaviour,
    compatibility or acceptance criteria, each question with its options and
@@ -224,7 +237,9 @@ next step the same way: the next skill (recommended), any alternative, and
    user-auth   REQ-AUTH-002 Lockout (MODIFIED)      AC-AUTH-002.1 Third failure
    ```
 
-   plus any assumption you made. Say that design and tasks are built on
+   Under the table, list the related requirements, each modified or left with its reason
+   (from the proposal's `## Related requirements`), plus any assumption you
+   made. Say that design and tasks are built on
    them, and ask: "Are these the right requirements and acceptance
    criteria? (yes/no)". **Stop and wait.**
    Apply the user's corrections, re-run `specworks check`, and continue only
@@ -242,9 +257,14 @@ next step the same way: the next skill (recommended), any alternative, and
    interfaces (APIs, data shapes, CLI surfaces) the test half will target,
    and resolve open questions that would change the tasks with the user now.
 
-   Diagrams, when they help: write `diagrams/<name>.d2` in the change folder
-   following the D2 rules in `instruction` (no colours or styles; the theme
-   handles the look), then render and embed them:
+   Diagrams follow the rule in `instruction`: a change that adds, removes or
+   moves components, or changes the dependencies between them, gets one
+   block diagram per capability whose structure changes, written as
+   `diagrams/<capability>-blocks.d2` (close looks for that name); otherwise
+   `## Diagrams` says "No structural change". Write any other diagram as
+   `diagrams/<name>.d2`. Put them in the change folder following the D2 rules
+   in `instruction` (no colours or styles; the theme handles the look), then
+   render and embed them:
    ```bash
    specworks diagrams --change "<ref>"
    ```
@@ -260,7 +280,9 @@ next step the same way: the next skill (recommended), any alternative, and
 
    Ordered `- [ ] N.M` tasks; each names its REQ/AC IDs and how to verify it;
    failing tests (tagged `@ac`) come before the implementation (tagged `@req`)
-   in every group; every acceptance criterion is covered.
+   in every group; every acceptance criterion is covered. Follow the
+   instruction's rules, above all how a `[code]` task is verified, and fix
+   every `check` warning about the tasks before the gate.
 
 8. **Validate, trace and gate**
 
@@ -275,15 +297,18 @@ next step the same way: the next skill (recommended), any alternative, and
    `gate specify` must pass: it is what `/specworks-design` checks first.
 
 **Committing**: once this phase's gate has passed (a phase with no gate: once its
-artifact is written), and before the closing question, commit its work:
-- stage explicit paths only: the change folder and the files this phase wrote
-  or changed; never `git add -A`, and never a whole-folder add;
-- name any unrelated dirty or untracked file in the report and leave it out of
-  the commit;
-- the message follows the project's commit convention when one exists (a commit
-  skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project `context`),
-  otherwise `<ref>: <phase>`, with the ref and the phase in the body or a
-  trailer when the convention allows;
+artifact is written), and before the closing question, commit with specworks commit --change "<ref>":
+- it stages the change folder and every file that changed since the phase
+  started, and nothing else (never `git add -A`); do not stage or commit by
+  hand;
+- the subject is `<ref>: <phase>`; when the project has a commit convention (a
+  commit skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project
+  `context`), follow it with `--message "<subject>"` and add its trailers with
+  `--trailer "Key: value"` (repeat it, in order);
+- name in the report the files it lists as left out (dirty before the phase
+  started, not committed) and as already dirty when the phase started
+  (committed whole);
+- `nothing to commit` is not an error: go on;
 - never push: only `/specworks-close` and `/specworks-done` offer that.
 
 9. **Show the result and stop**

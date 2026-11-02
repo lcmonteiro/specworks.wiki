@@ -67,9 +67,11 @@ tooling) is marked `specworks skip-specs`.
 `schema.yaml`, `templates/` and `skills/` are package data next to them. Text
 several skills share lives once in `skills/_shared/<name>.md`; a skill marks
 its place with `<!-- specworks:include <name> -->`, filled in when the skill is
-read. Edit skills only in `src/specworks/skills/`, then run `uv run specworks
-skills` to refresh the installed copies (`.claude/skills/`, `.github/skills/`,
-`.github/prompts/`) and commit them together.
+read. An include can pass parameters, `<!-- specworks:include <name> key=value
+key2="two words" -->`, that fill `{{key}}` in the shared text; a `{{key}}` left
+unfilled, or a parameter the text does not use, fails filling in. Edit skills only in `src/specworks/skills/`, then run `uv run specworks
+skills` to refresh the installed copies (`.claude/skills/`, which Copilot
+reads too) and commit them together.
 
 ## Updating pyd2 (and D2)
 

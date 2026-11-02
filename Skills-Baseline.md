@@ -50,8 +50,8 @@ through the normal flow: `/specworks-refine <ref>`, `/specworks-specify <ref>`,
 | 2 | Check the capability, create the change | `specworks spec show <capability> --json`; `specworks run test`; `specworks new "baseline-<capability>" --json`; `specworks phase specify --change <ref>` | a capability with requirements already has a living spec and needs no baseline. **The test suite must be green**: if it fails, stops before creating anything and offers `/specworks-refine fix-<tests>` (recommended), another capability, or stop; never narrows `commands.test` to hide failures. Preferably on a new branch (review compares with its base) |
 | 3 | Read the behaviour | reads the capability's code, tests, README, docs, comments, changelog | requirements come from the tests (each asserts a decided behaviour) and the code (entry points, validation, errors, side effects, including behaviour no test checks). Only observable behaviour. Keeps a list of suspected bugs and unclear behaviour with the evidence: file, function, test, what happens, what was expected |
 | 4 | Proposal, delta spec, tasks | `specworks instructions proposal\|specs\|tasks --change <ref> --json`; `specworks check --change <ref>` | Why = record existing behaviour; What Changes = no behaviour change; Out of Scope = the suspected bugs. Delta: `## Purpose` + only `## ADDED Requirements`. Tasks: per requirement one `[test]` task (tag tests, write one for a criterion with none) and one `[code]` task (tag the code). Shows the requirements table with each one's source (the test that shows it, or `code only: <file>`) and the numbered bug list; asks "Are these the right requirements, and are the listed bugs real bugs? (yes/no, or the numbers to change)" and **stops and waits** |
-| 4b | One change per confirmed bug | `specworks new "fix-<short-name>" --json`; `specworks instructions refinement --change <fix-ref> --json` | writes only its `refinement.md`: Problem and Context from the evidence, Options and Recommendation "Pending". The change waits in phase refine; this baseline's proposal names each ref under Out of Scope. A bug you reject gets none |
-| 5 | Gate specify, API unchanged | `specworks trace --change <ref> --write`; `specworks start design --change <ref>` | `design.md` has only `## Interfaces` = "None: a baseline records existing behaviour and changes no API." |
+| 4b | One change per confirmed bug | `specworks new "fix-<short-name>" --json`; `specworks instructions refinement --change <fix-ref> --json` | writes only its `refinement.md`: Problem and Context from the evidence, `## Outcomes` (the behaviour expected instead), Options and Recommendation "Pending". The change waits in phase refine; this baseline's proposal names each ref under Out of Scope. A bug you reject gets none |
+| 5 | Gate specify, API unchanged | `specworks trace --change <ref> --write`; `specworks start design --change <ref>` | `design.md` has only `## Interfaces` = "None: a baseline records existing behaviour and changes no API.", plus, for a capability with more than one component, a block diagram of its existing structure (`diagrams/<capability>-blocks.d2`), which close puts in its first living `design.md` |
 | 6 | Tag the tests (test half) | `specworks start implement --change <ref>`; `specworks task done --change <ref> <N.M>`; `specworks gate test --change <ref>` | adds `@ac <ID>` to the existing tests that check each criterion; a new test only for a criterion none covers, and it must **pass** (if it fails the criterion is wrong or it is a bug: back to step 4, not a code fix) |
 | 7 | Tag the code (code half) | `specworks task done --change <ref> <N.M>`; `specworks gate code --change <ref>` | adds `@req <ID>` where each requirement is implemented (the function or class that decides the behaviour, not every caller); nothing else changes |
 | 8 | Review | `specworks start review --change <ref>`; `specworks review --change <ref> --json` | writes `review.md`. The only changed files should be tests and code that gained tags (and any new test); any other code change is a finding: undone, then closed. No finding is left open |
@@ -222,8 +222,9 @@ next step the same way: the next skill (recommended), any alternative, and
    Record only observable behaviour (inputs, outputs, errors, side effects),
    not how the code does it. Keep a list of what looks like a bug or is
    unclear: it is not specified here (step 4). For each one, note the
-   evidence: where it shows (file, function, test), what happens, and what
-   was expected instead.
+   evidence: where it shows (file, function, test), what happens, and the
+   correct behaviour; when more than one is plausible, the alternatives, with
+   the one you recommend marked.
 
 4. **Write proposal, delta spec and tasks**
 
@@ -251,7 +252,8 @@ next step the same way: the next skill (recommended), any alternative, and
    does, with the source of each (the test that shows it, or `code only:
    <file>` for one that gets a new test in step 6), and the
    list of suspected bugs, numbered so the user can reject one by its
-   number. Ask: "Are these the right requirements, and are the listed bugs
+   number, each with its correct behaviour (or its alternatives, the
+   recommended one marked) so the user confirms one. Ask: "Are these the right requirements, and are the listed bugs
    real bugs? (yes/no, or the numbers to change)". **Stop and wait** for
    the user to confirm: a baseline that records a bug as a requirement
    makes the bug the spec.
@@ -264,8 +266,8 @@ next step the same way: the next skill (recommended), any alternative, and
    ```
    Write its `refinement.md` at `outputPath` from the `template`: Problem
    and Context from the evidence (observed, with file and test), saying that
-   the baseline of `<capability>` found it; Options and Recommendation
-   "Pending". Write nothing else in that change: it waits in phase refine until the
+   the baseline of `<capability>` found it; `## Outcomes` = the behaviour the
+   user confirmed; Options and Recommendation "Pending". Write nothing else in that change: it waits in phase refine until the
    bugs are fixed (step 9). In this baseline's proposal, name each bug's
    change ref under Out of Scope.
 
@@ -280,6 +282,16 @@ next step the same way: the next skill (recommended), any alternative, and
    ## Interfaces
 
    None: a baseline records existing behaviour and changes no API.
+   ```
+   For a capability with more than one component, add a `## Diagrams`
+   section with a block diagram of its existing structure,
+   `diagrams/<capability>-blocks.d2` (components as nested containers,
+   connections labelled with what flows), following the
+   D2 rules in `specworks instructions design --change "<ref>" --json`;
+   close puts it in the capability's first living `design.md`. Render and
+   embed it:
+   ```bash
+   specworks diagrams --change "<ref>"
    ```
 
 6. **Tag the tests** (the test half of implement)

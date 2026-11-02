@@ -86,13 +86,43 @@ links
 | `requirements[].scenarios[].text` | copy a whole block for MODIFIED |
 | `new` | a capability that a change creates and that is not registered yet (close registers it) |
 
+## `specworks spec find`
+
+Every living requirement, in every module, that mentions any of the terms, with
+its path and line. The terms are literal and case-insensitive: commands, flags,
+config keys, file names.
+
+```text
+specworks spec find [TERMS]... [--json]
+```
+
+```console
+$ specworks spec find branch_per_change
+project  REQ-PROJ-025  Setting a command, the context or the branch setting  src/specworks/core/docs/spec.md:742
+project  REQ-PROJ-026  The branch setting  src/specworks/core/docs/spec.md:820
+cli  REQ-CLI-006  Creating, moving and dropping changes  src/specworks/cli/docs/spec.md:238
+cli  REQ-CLI-013  config set  src/specworks/cli/docs/spec.md:479
+cli  REQ-CLI-015  Staying on the branch  src/specworks/cli/docs/spec.md:565
+$ specworks spec find nothing-here
+no requirement mentions nothing-here
+```
+
+With `--json` it prints `{"terms": [...], "matches": [...]}`; each match has
+`capability`, `id`, `title`, `path`, `line` and `text` (the line that matched).
+A term that nothing mentions is not an error (exit 0).
+
+**Used by**: [/specworks-specify](Skills-Specify) (step 2 searches the living
+requirements for what the request touches, and the `Related requirements`
+section of the proposal records each match as `modified` or `left`), and
+[/specworks-onboard](Skills-Onboard).
+
 ## `specworks capability add`
 
 Register a capability in a module's config. Required before closing a change
 that creates it.
 
 ```text
-specworks capability add NAME --path DIR [--module MODULE] [--prefix PREFIX] [--description TEXT] [--json]
+specworks capability add NAME --path DIR [--module MODULE] [--prefix PREFIX] [--description TEXT] [--create] [--json]
 ```
 
 | Option | Meaning |
@@ -101,15 +131,23 @@ specworks capability add NAME --path DIR [--module MODULE] [--prefix PREFIX] [--
 | `--module` | module that owns it (default: the current one) |
 | `--prefix` | requirement ID prefix (default: derived from the name) |
 | `--description` | one line on what it covers |
+| `--create` | create the code folder with an empty `.gitkeep` when it does not exist (a folder that exists is left as it is) |
 
 ```console
 $ specworks capability add links --path src/shortlink --prefix LINK --description "Create short codes for URLs and resolve them"
 registered links -> src/shortlink (REQ-LINK-)
+$ specworks capability add invoices --path src/invoices --create --description "Invoices"
+registered invoices -> src/invoices (REQ-INVOICES-)
+created src/invoices/.gitkeep
 $ specworks capability add links2 --path src/x --prefix LINK
 error: the ID prefix LINK is already used by links; choose another with --prefix
 ```
 
-With `--json` it prints the new capability as `spec show --json` does.
+With `--json` it prints the new capability as `spec show --json` does, plus
+`created` (the `.gitkeep` it made) with `--create`.
+
+**Used by**: [/specworks-adopt](Skills-Adopt), [/specworks-start](Skills-Start)
+(with `--create`), [/specworks-close](Skills-Close).
 
 ## `specworks instructions`
 
@@ -157,6 +195,11 @@ started, and a broken living spec.
 - **ID clashes**: the same ID ADDED by two active changes, or one requirement
   MODIFIED or REMOVED by two of them. The clash is an error in the change that
   started later and a warning in the earlier one, which can still close.
+- **A [code] task that waits on the tests**: a `[code]` task that names a
+  `[test]` task's number or requires the suite (`specworks run test`) gets a
+  warning, because the code half runs without the test half's tests until the
+  merge. A `[code]` task is verified with lint, typecheck or observable
+  behaviour, never with the tests or the suite.
 - **A broken living spec**: in a capability the change touches, an ID used
   twice, a requirement or criterion without an ID, a requirement without a
   scenario or without SHALL/MUST. `close` refuses to merge into one.
@@ -185,6 +228,13 @@ add-short-links: INVALID (2 errors, 1 warnings)
 $ specworks check --change add-link-expiry
 warning .specworks/changes/active/add-link-expiry/specs/links/spec.md:22: REQ-LINK-002: this MODIFIED block drops AC-LINK-002.2; copy the whole block from the living spec, or drop a criterion only on purpose (with its tests)
 add-link-expiry: valid (0 errors, 1 warnings)
+```
+
+**A [code] task that waits on the tests**
+
+```console
+$ specworks check --change add-invoices
+warning .specworks/changes/active/add-invoices/tasks.md:9: task 2.1 [code] names task 1.1 [test]: the code half cannot see the test half's tests until the merge; verify it with lint, typecheck or observable behaviour
 ```
 
 **--strict**

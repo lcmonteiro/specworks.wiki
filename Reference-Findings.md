@@ -20,6 +20,12 @@ indented lines under it belong to it:
 - HTML comments and code fences are ignored (a finding in a fence is an
   example).
 
+The skills write findings with [`specworks finding`](CLI-Workflow#specworks-finding),
+never by editing `review.md`: `finding add` (an open finding with the next free
+ID and its **Proposal**), `finding decide` (its **Decision**), `finding done`
+(a `done in <step>:` line) and `finding close` (ticks it, `confirmed in review:
+...`). Each prints the finding as `cycle` reads it.
+
 ## Types
 
 | Type | Means | Step that resolves it |
@@ -45,7 +51,7 @@ R1: type 'style' is not one of spec-gap, design-gap, test-gap, code-gap, tag, qu
   `implement` means both halves.
 
 `done in <specify|design|implement|test|code>: <what changed>`
-: that step carried out its part; the finding now needs the step **after** it
+: written by `specworks finding done --in <step>`: that step carried out its part; the finding now needs the step **after** it
   (`done in specify` → design, `done in design` → implement, `done in
   implement`, `test` or `code` → review). It stays open until review confirms
   it.
@@ -57,6 +63,10 @@ R1: type 'style' is not one of spec-gap, design-gap, test-gap, code-gap, tag, qu
 
 code fixed / spec updated / design updated
 : the fix was made in review; the box is ticked.
+
+`confirmed in review: <what>`
+: written by `specworks finding close`, when review checks a `done in` and
+  ticks the box.
 
 ## Where the next cycle starts
 

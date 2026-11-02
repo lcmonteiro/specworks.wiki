@@ -3,10 +3,10 @@
 ## `specworks new`
 
 Create a change folder (phase `refine`) in the current module, or in
-`--module`, and a git branch for it.
+`--module`, and, unless `branch_per_change` is `false`, a git branch for it.
 
 ```text
-specworks new NAME [--module MODULE] [--no-branch] [--json]
+specworks new NAME [--module MODULE] [--branch | --no-branch] [--json]
 ```
 
 The name is kebab-case. `archive` is reserved, and the name of a closed or
@@ -18,13 +18,19 @@ branch you are on and is checked out, with your uncommitted files carried
 over. When that is not the base branch (`origin/main`, as `review` finds it),
 `new` says so, because `review` and `validate` compare the branch with its
 base. `new` refuses, and creates nothing, when HEAD is detached or a branch of
-that name exists. `--no-branch` creates only the change.
+that name exists.
+
+Whether it creates the branch follows the top-level config's
+`branch_per_change` (`true` by default; [Configuration](Reference-Configuration)).
+`--branch` and `--no-branch` override it for one change. With no branch, the
+change stays on the branch you are on.
 
 Without `--json` it prints `created .specworks/changes/active/<name>`, then
 `branch <name>` and, off the base branch, `started from <branch>, not the base
-branch`. With `--json` the change gains `branch` and `startedFrom` (the branch
-it started from, when that is not the base; otherwise `null`);
-both are `null` with `--no-branch`.
+branch`; with no branch it prints `stayed on <branch>`. With `--json` the change
+gains `branch`, `startedFrom` (the branch it started from, when that is not the
+base; otherwise `null`) and `stayedOn` (the branch it stayed on, with no
+branch); `branch` and `startedFrom` are `null` with no branch.
 
 ```console
 $ specworks new add-short-links --json
@@ -37,6 +43,9 @@ $ specworks new add-short-links --json
   "created": "2026-10-17T19:55:11",
   "skipSpecs": false
 }
+$ specworks new add-short-links --no-branch
+created .specworks/changes/active/add-short-links
+stayed on master
 $ specworks new add-short-links
 error: change 'add-short-links' was archived at .specworks/changes/archive/2026-10-17-add-short-links; requirements.md History refers to it by name, so pick another one
 ```

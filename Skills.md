@@ -8,6 +8,8 @@ from each output, and its full source.
 
 | Skill | Phase(s) | Writes | Next |
 |---|---|---|---|
+| [/specworks-onboard](Skills-Onboard) | — (read-only) | nothing | the skill it recommends |
+| [/specworks-start](Skills-Start) | — | the configs, a `.gitkeep` per capability | `/specworks-refine` |
 | [/specworks-adopt](Skills-Adopt) | — | the config | `/specworks-baseline` |
 | [/specworks-baseline](Skills-Baseline) | refine → specify → design → implement → review, for one capability | a `baseline-<capability>` change with `@ac` / `@req` tags on existing tests and code; a `fix-<name>` change per confirmed bug | `/specworks-done baseline-<capability>` |
 | [/specworks-refine](Skills-Refine) | refine | `refinement.md` | `/specworks-specify` |
@@ -32,8 +34,17 @@ Every skill:
   and code halves both use `start implement`), which checks the gates before
   it;
 - ends with its gate, a short report, and the next skill to run;
-- commits its own work once its gate passes (every phase but validate): the
-  change folder and the files it wrote, by explicit path, with the project's
+- commits its own work once its gate passes (every phase but validate) with
+  [`specworks commit`](CLI-Workflow#specworks-commit): the change folder and the
+  files changed since the phase started, nothing else, with the project's
   commit convention when there is one (a commit skill, `CLAUDE.md`,
-  `.github/copilot-instructions.md`, the `context`), else `<ref>: <phase>`.
-  It never pushes: only close and done offer that, and ask first.
+  `.github/copilot-instructions.md`, the `context`: `--message`, `--trailer`),
+  else `<ref>: <phase>`. It never pushes: only close and done offer that, and
+  ask first;
+- writes review findings only with
+  [`specworks finding`](CLI-Workflow#specworks-finding).
+
+`/specworks-onboard` and `/specworks-start` sit outside the flow: onboard is
+read-only and tells you where the project stands and what to run next; start
+sets up a project that has no code yet (`/specworks-adopt` is the one for
+existing code).

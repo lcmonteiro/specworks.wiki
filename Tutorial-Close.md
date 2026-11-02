@@ -9,7 +9,7 @@ tests or delta specs change.
 | 1. Start | `specworks start close --change <ref>` | gate validate must pass |
 | 2. New capabilities | `specworks capability add ...` (when `spec show` says `"new": true`) | registered before the merge |
 | 3. Merge plan | `specworks close --change <ref> --dry-run --no-run` | shown to you; **"Merge and archive?"** |
-| 4. Living design | `design.md`, `architecture.md`, diagrams; `specworks diagrams --dir <docsPath>` | before the change folder moves |
+| 4. Living design | `design.md` (with the capability's block diagram), diagrams; `specworks diagrams --dir <docsPath>` | before the change folder moves |
 | 5. Merge and archive | `specworks close --change <ref>` | `spec.md`, `requirements.md`, the archive |
 | 6. Report | — | the living docs, archive and code are one commit; asks before pushing |
 

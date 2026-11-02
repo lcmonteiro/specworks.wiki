@@ -13,7 +13,7 @@ already does is a separate skill, [/specworks-baseline](Skills-Baseline).
 
 ```mermaid
 flowchart TD
-    S1["Stage 1: set up<br/>context --json → init<br/>find commands from build files and CI<br/>run test / lint, write context"] --> S2["Stage 2: map capabilities<br/>propose a table → you confirm<br/>capability add ... ; spec list"]
+    S1["Stage 1: set up<br/>context --json → init --tools<br/>find commands from build files and CI<br/>run test / lint, write context"] --> S2["Stage 2: map capabilities<br/>propose a table → you confirm<br/>capability add ... ; spec list"]
     S2 --> STOP(["stop: hand over to /specworks-baseline #lt;first capability#gt;"])
     STOP -.-> BL["each capability, one at a time:<br/>/specworks-baseline #lt;capability#gt;<br/>/specworks-done baseline-#lt;capability#gt;"]
     BL -.-> FIX["each suspected bug (fix-#lt;name#gt;):<br/>refine → specify → build → done"]
@@ -43,9 +43,9 @@ waiting in phase refine until every capability has its living spec.
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Check the project | `specworks context --json`; `specworks init` | `root: null` → not set up: runs `specworks init` (always `.specworks/config.yml`); an old-style config (`spec.yml` with `spec/`) is not read: shows the move the error names and asks "Moved? (yes/no)"; already set up → continues with what is missing, never overwriting what you wrote. Several independent projects → proposes one module each and asks "Add these modules? (yes/no)", then `specworks module add <path>` for each; stages 1-2 then run in each module |
-| 2 | Find the commands | reads `pyproject.toml`, `package.json`, `Makefile`, `Cargo.toml`, `go.mod`, `CMakeLists.txt`, `tox.ini`, `noxfile.py`, CI workflows, the README; asks "Use these commands? (yes/no)", writes them under `commands:`, then `specworks run test`, `specworks run lint` | a table of `test` / `lint` / `typecheck` / `build` with where each came from (CI is the best evidence); a failing command is the starting state, reported, not fixed: the design and code gates need `commands.test` to pass |
-| 3 | Write the context | reads README, `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, contributing guide, dependencies; asks "Write this context? (yes/no)" | a few lines, under `context:`: what the project is, its stack, conventions a change must follow; points to those files rather than copying them |
+| 1 | Check the project | `specworks context --json`; `specworks init` | `root: null` → not set up: asks which AI tools the project uses (numbered options, the detected ones recommended) and runs `specworks init --tools <list>` (always `.specworks/config.yml`; the tools are saved as `tools:`); an old-style config (`spec.yml` with `spec/`) is not read: shows the move the error names and asks "Moved? (yes/no)"; already set up → continues with what is missing, never overwriting what you wrote. Several independent projects → proposes one module each and asks "Add these modules? (yes/no)", then `specworks module add <path>` for each; stages 1-2 then run in each module |
+| 2 | Find the commands | reads `pyproject.toml`, `package.json`, `Makefile`, `Cargo.toml`, `go.mod`, `CMakeLists.txt`, `tox.ini`, `noxfile.py`, CI workflows, the README; asks "Use these commands? (yes/no)", writes each with `specworks config set commands.<key> "<command>"`, then `specworks run test`, `specworks run lint` | a table of `test` / `lint` / `typecheck` / `build` with where each came from (CI is the best evidence); a failing command is the starting state, reported, not fixed: the design and code gates need `commands.test` to pass |
+| 3 | Write the context | reads README, `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, contributing guide, dependencies; asks "Write this context? (yes/no)", writes it with `specworks config set context --file -` | a few lines, under `context:`: what the project is, its stack, conventions a change must follow; points to those files rather than copying them |
 | 4 | Scan globs (when needed) | — | `test_globs` / `source_globs` to skip generated, vendored or fixture code (`vendor/`, `dist/`, `node_modules/`, snapshots); empty scans every file outside the workflow folder |
 
 ## Stage 2: map the capabilities
@@ -84,7 +84,7 @@ it finds become `fix-<name>` changes fixed afterwards through the normal flow.
 ````markdown
 ---
 name: specworks-adopt
-description: Adopt specworks in a project that already has code - set it up, find the project's test/lint commands and context, and map the existing code to capabilities (a capability's existing behaviour is then recorded with /specworks-baseline). Use when the user wants to start using specworks on an existing (brownfield) project, onboard a codebase, or says "adopt", "onboard" or "specworks adopt".
+description: Adopt specworks in a project that already has code - set it up, find the project's test/lint commands and context, and map the existing code to capabilities (a capability's existing behaviour is then recorded with /specworks-baseline). Use when the user wants to start using specworks on an existing (brownfield) project, onboard a codebase, or says "adopt" or "specworks adopt".
 allowed-tools: Bash(specworks:*), Bash(uv run specworks:*), Bash(uvx --from git+https://github.com/lcmonteiro/specworks specworks:*), Read, Grep, Glob, Write, Edit
 ---
 
@@ -151,12 +151,23 @@ next step the same way: the next skill (recommended), any alternative, and
    specworks context --json
    ```
 
-   - `"root": null`: not set up yet. Run:
+   - `"root": null`: not set up yet. Ask the user which AI tools the
+     project uses (`init` cannot ask from here, without a terminal), the
+     ones the project already shows recommended (`CLAUDE.md` or `.claude/`
+     for Claude Code; `.github/copilot-instructions.md` or `.github/skills/`
+     for Copilot), e.g.:
+     ```
+     1. claude,copilot (recommended): the project has CLAUDE.md and copilot-instructions.md
+     2. claude
+     3. copilot
+     ```
+     Then run, with the tools chosen:
      ```bash
-     specworks init
+     specworks init --tools <list>
      ```
      It writes `.specworks/config.yml` and `.specworks/changes/`, always
-     under that name.
+     under that name, installs the skills for those tools and saves them as
+     `tools:` in the config.
    - An error naming an old-style config (`spec.yml` with `spec/`): the
      project predates the fixed layout. Show the move the error names
      (`<dir>.yml` to `.specworks/config.yml`, `<dir>/changes/` to
@@ -182,9 +193,9 @@ next step the same way: the next skill (recommended), any alternative, and
 
    Propose `test`, and `lint` / `typecheck` / `build` when the project has
    them, in a short table with where each one came from, and ask "Use these
-   commands? (yes/no)" (on no, apply the user's edits). Once confirmed, write
-   them under `commands:` in the config (`.specworks/config.yml` in the
-   module's folder), then run each one:
+   commands? (yes/no)" (on no, apply the user's edits). Once confirmed,
+   write each one with `specworks config set commands.<key> "<command>"`
+   (in the module's folder), then run each one:
    ```bash
    specworks run test
    specworks run lint
@@ -199,9 +210,8 @@ next step the same way: the next skill (recommended), any alternative, and
    the contributing guide and the dependencies: a few lines on what the
    project is, its stack, and the conventions a change must follow (style,
    error handling, layering, what not to touch). Show it and ask "Write this
-   context? (yes/no)"; apply corrections, and write it under `context:` in
-   the config. Keep it short: it is read
-   before every phase. Point to those files rather than copying them.
+   context? (yes/no)"; apply corrections, and write it with `specworks config set context --file -` (the text on standard input).
+   Keep it short: it is read before every phase. Point to those files rather than copying them.
 
 4. **Choose the files to scan for tags** (only when needed)
 

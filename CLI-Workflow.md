@@ -212,6 +212,68 @@ deleted code and test files: 0
 **Used by**: [/specworks-review](Skills-Review) step 2. Candidates, not verdicts: the
 skill reads the code and decides with you.
 
+## `specworks finding`
+
+Write the findings of a change's `review.md`, the file `cycle` reads, through
+four commands instead of editing the file. Each takes `--change REF` and
+`--json`; none of them reads or changes anything but `review.md`, and a refusal
+is an error (exit 1, `{"error": ...}` under `--json`) that changes no file.
+
+```text
+specworks finding add TYPE TEXT --proposal TEXT --change REF [--json]
+specworks finding decide ID DECISION --change REF [--json]
+specworks finding done ID TEXT --in STEP --change REF [--json]
+specworks finding close ID TEXT --change REF [--json]
+```
+
+| Command | What it writes |
+|---|---|
+| `add` | an open finding with the next free ID and its **Proposal**; `TYPE` is `spec-gap`, `design-gap`, `test-gap`, `code-gap`, `tag` or `quality`. `review.md` is created from its template when it is missing |
+| `decide` | the finding's **Decision**, replacing the one it has: `back to <step>: ...` (`specify`, `design`, `implement`, `test` or `code`) or `accepted: ...`, which ticks the finding |
+| `done` | `done in <step>: ...` under the finding, when a step carried out its proposal (`--in` is `specify`, `design`, `implement`, `test` or `code`); the finding stays open for review |
+| `close` | ticks the finding and records `confirmed in review: ...`; used by the review that confirms the fix |
+
+Each prints the finding as [`cycle`](#specworks-cycle) reads it afterwards (its
+ID, its type, the step it is routed to and `open` or `done`) and the path of
+`review.md`; with `--json`, the change's fields plus a `finding` object (`id`,
+`type`, `text`, `phase`, `done`).
+
+```console
+$ specworks finding add spec-gap "Expiry is not described" --proposal "Add REQ-INV-004 for expiry" -c add-invoices
+R1 spec-gap -> specify (open)
+.specworks/changes/active/add-invoices/review.md
+$ specworks finding decide R1 "back to specify: add the requirement" -c add-invoices
+R1 spec-gap -> specify (open)
+.specworks/changes/active/add-invoices/review.md
+$ specworks finding done R1 "REQ-INV-004 added" --in specify -c add-invoices
+R1 spec-gap -> design (open)
+.specworks/changes/active/add-invoices/review.md
+$ specworks finding close R1 "requirement present" -c add-invoices
+R1 spec-gap -> design (done)
+.specworks/changes/active/add-invoices/review.md
+$ specworks finding close R9 "x" -c add-invoices
+error: no finding R9 in .specworks/changes/active/add-invoices/review.md
+$ specworks finding add nonsense "x" --proposal p -c add-invoices
+error: unknown finding type 'nonsense'; one of spec-gap, design-gap, test-gap, code-gap, tag, quality
+```
+
+After these, `review.md` holds:
+
+```markdown
+- [x] R1 **spec-gap** Expiry is not described
+  - **Proposal**: Add REQ-INV-004 for expiry
+  - **Decision**: back to specify: add the requirement
+  - done in specify: REQ-INV-004 added
+  - confirmed in review: requirement present
+```
+
+**Used by**: [/specworks-review](Skills-Review) (`add`, `decide`, `close`), and
+the phase skills ([/specworks-specify](Skills-Specify),
+[/specworks-design](Skills-Design), [/specworks-test](Skills-Test),
+[/specworks-code](Skills-Code)) and [/specworks-build](Skills-Build) (`done`),
+when they work through a finding. See
+[Review findings and build cycles](Reference-Findings).
+
 ## `specworks cycle`
 
 After a review: the open findings in `review.md`, the phase each one needs,
@@ -521,3 +583,57 @@ already exists in the archive`.
 
 The result: [9. close](Tutorial-Close) and [Change 2: modifying a capability with a living spec](Tutorial-Modify).
 **Used by**: [/specworks-close](Skills-Close) (dry run → your go-ahead → real close).
+
+## `specworks commit`
+
+Commit a change's phase: its folder and the files changed since the phase
+started. It never pushes.
+
+```text
+specworks commit --change REF [--message SUBJECT] [--trailer "Key: value"]... [--json]
+```
+
+When a change starts a phase, specworks records in its `.change.yaml` the files
+that were already dirty and a SHA-256 of each (`dirty:`). `commit` stages only
+the change's folder and the dirty or untracked files the record does not name
+or whose content differs from it, so work that was already in the tree when the
+phase began is left out (and reported). It refuses a detached HEAD before
+staging anything.
+
+| Option | Meaning |
+|---|---|
+| `--message` | the commit subject; default `<ref>: <phase>` (`add-invoices: refine`) |
+| `--trailer` | a trailer line such as `Co-Authored-By: A <a@x.io>`; repeat for more, kept in order, after a blank line |
+
+With no active change of that name it commits the newest archived one, after
+[`close`](#specworks-close) has archived it: its archive folder and the removal
+of its active folder, with the subject `<ref>: close`.
+
+```console
+$ specworks commit --change add-invoices
+09e85dd add-invoices: refine
+  .specworks/changes/active/add-invoices/.change.yaml
+  src/invoices/a.txt
+$ specworks commit --change add-invoices
+nothing to commit for add-invoices: no file changed since the phase started
+$ specworks commit -c add-invoices --message "add-invoices: refine notes" --trailer "Co-Authored-By: A <a@x.io>" --json
+{
+  "ref": "add-invoices",
+  "commit": "e707c48",
+  "subject": "add-invoices: refine notes",
+  "committed": [
+    "src/invoices/a.txt"
+  ],
+  "leftOut": [],
+  "alreadyDirty": []
+}
+```
+
+`commit` is `null` (and `committed` empty) when there was nothing to commit.
+`leftOut` lists the dirty files that were not committed because they are
+unchanged since the phase started; `alreadyDirty` the committed files that were
+already dirty then, excluding the change's own folder. Paths are relative to the
+workspace root.
+
+**Used by**: every skill that commits its phase, through
+`_shared/committing.md`; see [the skills](Skills).

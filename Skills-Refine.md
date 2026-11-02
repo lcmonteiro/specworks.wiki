@@ -33,9 +33,9 @@ numbered options with exactly one `(recommended)`.
 |---|---|---|---|
 | 1 | Check the project | `specworks context --json` | `root` (`null` → stop, ask "Run `specworks init` here? (yes/no)"); `context` (constraints, merged top-level first, never copied into the artifact); `capabilities[].docsPath` (living docs to read, in any module); `modules`, `missingModules` (say so if the request touches one); `changes`: if one already covers the request, offers `1. continue <ref> (recommended)` or `2. start a new change` |
 | 2 | Select or create the change | `specworks new "<name>" [--module <m>] --json` | uses the change you named; otherwise confirms "Create `<name>` in `<module>`? (yes/no)" and creates it. `ref`, announced as `Using change: <ref>` |
-| 3 | Explore | (read code, tests, docs; talk) | the problem, scope, hard and soft constraints, 2-3 options, your preference (asked as numbered options, the recommended one marked) |
+| 3 | Explore | (read code, tests, docs; talk) | the problem (paraphrasing or referencing its sources, naming no individuals), the expected **outcomes** (what must be true once the change is done, agreed with you before the options; `None: <why>` when there are none), scope, hard and soft constraints, 2-3 options each compared against the outcomes, your preference (asked as numbered options, the recommended one marked) |
 | 4 | Write `refinement.md` | `specworks instructions refinement --change <ref> --json` | `template`, `instruction`, `outputPath`; `exists` → re-reads it and updates, not overwrites. Asks "Ready to record the refinement? (yes/no)" first: agreeing to an answer during the discussion is not permission to write |
-| 5 | Show the result and stop | `specworks status --change <ref>` | the problem in one line, the options, the recommendation (or "pending"), the open questions that still block the proposal; ends with `1. /specworks-specify <ref> (recommended)` or `2. Stop here` |
+| 5 | Show the result and stop | `specworks status --change <ref>` | the problem in one line, the outcomes, the options, the recommendation (or "pending"), the open questions that still block the proposal; ends with `1. /specworks-specify <ref> (recommended)` or `2. Stop here` |
 
 The change name is kebab-case, derived from the request ("let users reset
 passwords" → `add-password-reset`). The owning module is the one whose
@@ -104,7 +104,7 @@ next step the same way: the next skill (recommended), any alternative, and
 - **One focused question at a time**: say briefly why it matters and which decision it unlocks.
 - **Honest about evidence**: separate what you observed from what you assume.
 - **Visual when it helps**: plain-ASCII diagrams for flows, states and boundaries.
-- **No premature solution**: the problem and constraints come before the options; the options come before the recommendation.
+- **No premature solution**: the problem, its outcomes and the constraints come before the options; the options come before the recommendation.
 
 ---
 
@@ -124,7 +124,7 @@ next step the same way: the next skill (recommended), any alternative, and
      (`contextChain`): a module adds rules, it never removes its parent's.
    - `capabilities` lists durable behaviours of the WHOLE workspace, the code
      folder that owns each one, and `docsPath` with its living docs
-     (`spec.md`, `requirements.md`, `design.md`, `architecture.md`).
+     (`spec.md`, `requirements.md`, and `design.md` with its diagrams).
      Capabilities of other modules are named `module:capability`
      (e.g. `billing:invoices`). Read the docs of the capabilities that look
      related, in any module, before deciding what already exists.
@@ -160,9 +160,16 @@ next step the same way: the next skill (recommended), any alternative, and
    Map entry points, data flow and integration points. Then talk with the user
    until these are clear enough to write down:
    - the problem and who has it
+   - the outcomes: what a person outside the codebase would see or measure
+     once the change is done (observable results, not the solution), agreed
+     with the user after the problem and before the options. When an outcome
+     could reasonably go more than one way, offer the alternatives as
+     numbered options, the one you recommend marked, instead of choosing
+     silently. A change with no visible outcome says `None: <why>`
    - scope: what is in and what is explicitly out
    - hard vs soft constraints
-   - 2-3 real options, with trade-offs
+   - 2-3 real options, with trade-offs, each compared against the outcomes
+     (which ones it meets or fails)
    - which option the user prefers (do not decide for them on product
      questions): ask it as numbered options, the one you recommend marked
 
@@ -183,15 +190,18 @@ next step the same way: the next skill (recommended), any alternative, and
    to an answer during the discussion is not permission to write.
 
 **Committing**: once this phase's gate has passed (a phase with no gate: once its
-artifact is written), and before the closing question, commit its work:
-- stage explicit paths only: the change folder and the files this phase wrote
-  or changed; never `git add -A`, and never a whole-folder add;
-- name any unrelated dirty or untracked file in the report and leave it out of
-  the commit;
-- the message follows the project's commit convention when one exists (a commit
-  skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project `context`),
-  otherwise `<ref>: <phase>`, with the ref and the phase in the body or a
-  trailer when the convention allows;
+artifact is written), and before the closing question, commit with specworks commit --change "<ref>":
+- it stages the change folder and every file that changed since the phase
+  started, and nothing else (never `git add -A`); do not stage or commit by
+  hand;
+- the subject is `<ref>: <phase>`; when the project has a commit convention (a
+  commit skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project
+  `context`), follow it with `--message "<subject>"` and add its trailers with
+  `--trailer "Key: value"` (repeat it, in order);
+- name in the report the files it lists as left out (dirty before the phase
+  started, not committed) and as already dirty when the phase started
+  (committed whole);
+- `nothing to commit` is not an error: go on;
 - never push: only `/specworks-close` and `/specworks-done` offer that.
 
 5. **Show the result and stop**
@@ -200,8 +210,9 @@ artifact is written), and before the closing question, commit its work:
    specworks status --change "<ref>"
    ```
 
-   Summarize: the problem in one line, the options, the recommendation (or
-   "pending"), and the open questions that still block the proposal.
+   Summarize: the problem in one line, the outcomes, the options, the
+   recommendation (or "pending"), and the open questions that still block
+   the proposal.
    End with:
    ```
    1. /specworks-specify <ref> (recommended): write the proposal, specs and tasks

@@ -31,6 +31,8 @@
 **Use**
 
 - [Skills](Skills)
+  - [/specworks-onboard](Skills-Onboard)
+  - [/specworks-start](Skills-Start)
   - [/specworks-adopt](Skills-Adopt)
   - [/specworks-baseline](Skills-Baseline)
   - [/specworks-refine](Skills-Refine)

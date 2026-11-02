@@ -2,21 +2,22 @@
 
 | File | Written by |
 |---|---|
-| `.specworks/config.yml` | `specworks init`, `capability add`, `module add`; you or `/specworks-adopt` (`context`, `commands`) |
-| `.change.yaml` | `new`, `phase`, `start` (phase, `specified`), `skip-specs`, `abandon`, `close` |
+| `.specworks/config.yml` | `specworks init` (also `tools:`), `skills`, `update`, `capability add`, `module add`, `config set`; you, `/specworks-adopt` or `/specworks-start` (`context`, `commands`, through `config set`) |
+| `.change.yaml` | `new`, `phase`, `start` (phase, `specified`, and the `dirty:` files with their SHA-256 when a phase starts), `skip-specs`, `abandon`, `close` |
 | `refinement.md` | `/specworks-refine` |
 | `proposal.md`, `specs/**/spec.md`, `tasks.md` | `/specworks-specify` (review may make small, agreed edits) |
 | `design.md` | `/specworks-specify` (Decisions), `/specworks-design` (Interfaces), `/specworks-review` (agreed edits) |
 | task checkboxes | `specworks task done` / `undo` |
 | `diagrams/*.svg` | `specworks diagrams` |
 | `traceability.md` | `specworks trace --write` |
-| `review.md` | `/specworks-review`, plus `done in <phase>:` lines from later phases |
+| `review.md` | `specworks finding` (`/specworks-review` adds, decides and closes; later phases write `done in <step>:` lines) |
 | tests (`@ac`) | `/specworks-test` |
 | stubs; code (`@req`) | `/specworks-design`; `/specworks-code` |
 | living `spec.md`, `requirements.md` | `specworks close` only, never by hand |
-| living `design.md`, `architecture.md`, `diagrams/` | `/specworks-close` |
+| living `design.md` (with its block diagram), `diagrams/` | `/specworks-close` |
 | `changes/archive/<date>-<name>/` | `specworks close`, `specworks abandon` |
-| `.claude/skills/`, `.github/skills/`, `.github/prompts/` | `specworks init`, `specworks skills` |
+| `.claude/skills/`, `.github/skills/` (the fewest folders the chosen tools need) | `specworks init`, `skills`, `update` |
+| the commits of each phase | `specworks commit` (the skills call it; it never pushes) |
 | `.git/specworks-runs.json` | every command that runs a project command ([The run cache](Reference-Run-Cache)) |
 
 The CLI never writes your code, your tests or your specs; the skills do, each

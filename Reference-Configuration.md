@@ -92,6 +92,13 @@ diagrams:
 | `source_globs` | list | `[]` | files scanned for `@req` tags |
 | `commands` | mapping | `{}` | the project's commands: `test`, `lint`, `typecheck`, `build`, `format` |
 | `diagrams` | mapping | see below | D2 rendering settings (only the top level's are used) |
+| `branch_per_change` | `true` / `false` | `true` | whether `specworks new` creates a branch for each change; top level only |
+| `tools` | list | (absent) | the AI tools the skills are installed for, `claude` and/or `copilot`; top level only, written by `init` and `skills` |
+
+Most keys can be set with [`specworks config set`](CLI-Project#specworks-config-set)
+(`commands.<key>`, `context`, `branch_per_change`), which keeps the file's
+comments; the others are edited by hand or by the command that owns them
+(`capability add`, `module add`, `skills --tools`).
 
 ### `capabilities`
 
@@ -121,6 +128,33 @@ Run in the module's folder, by `specworks run <key>` and by the gates (`test`
 by design, code and review; `build` and `typecheck` by design when set; `test`,
 `lint` and `typecheck` by validate). A module's entries override the top
 level's, key by key.
+
+### `branch_per_change`
+
+```yaml
+branch_per_change: false
+```
+
+`true` (the default) makes [`specworks new`](CLI-Changes#specworks-new) create
+and switch to a branch named after the change. Set it to `false` to stay on the
+current branch, e.g. when the branch is chosen for you; `new --branch` and
+`new --no-branch` override it for one change. It is a top-level key: a module
+that sets it is refused. The default config carries it commented out.
+
+### `tools`
+
+```yaml
+tools: [claude, copilot]
+```
+
+The AI tools whose skills specworks installs. Each tool declares the folders it
+reads, and the skills go to the fewest folders that cover the chosen tools:
+`claude` reads `.claude/skills/`; `copilot` prefers `.github/skills/` and also
+reads `.claude/skills/` and `.agents/skills/`, so `[claude, copilot]` installs
+into `.claude/skills/` only. `specworks init`, `skills` and `update` write it
+(`--tools auto|all|claude,copilot`) and use it when `--tools` is not given. It
+is a top-level key: a module that sets it is refused. See
+[`specworks init`](CLI-Project#specworks-init).
 
 ### `test_globs` / `source_globs`
 
