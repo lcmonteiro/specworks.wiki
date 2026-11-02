@@ -64,6 +64,145 @@ stateDiagram-v2
     validate --> implement: FAIL → the phase each check names
 ```
 
+## Every state and transition
+
+The diagram shows each state of a change with its main actions, and each
+transition with the command that makes it. The tables after it give, for every
+transition, the condition that must hold, the decision behind it and the
+question the skill asks you.
+
+```mermaid
+stateDiagram-v2
+    direction TB
+
+    [*] --> refine: specworks new
+    refine: refine
+    refine: explore the problem and its outcomes
+    refine: compare 2-3 options, recommend one
+    refine: write refinement.md
+
+    specify: specify
+    specify: proposal, related requirements
+    specify: delta specs (REQ + AC), design.md, tasks.md
+    specify: check, trace --write, gate specify
+
+    design: design
+    design: agree the API with you
+    design: record Interfaces in design.md
+    design: create stubs that build
+
+    state implement {
+        direction LR
+        test: test half
+        test: failing tests tagged @ac
+        test: tick the [test] tasks
+        --
+        code: code half
+        code: real code tagged @req
+        code: tick the [code] tasks
+    }
+
+    review: review
+    review: run the suite, specworks review
+    review: read the diff both ways
+    review: specworks finding add / decide / close
+
+    validate: validate
+    validate: read-only PASS / FAIL report
+    validate: completeness, correctness, coherence
+
+    close: close
+    close: register new capabilities
+    close: write the living design.md
+    close: merge deltas, archive
+
+    done: done (archived)
+    abandoned: abandoned (archived, specs not merged)
+
+    refine --> specify: phase specify
+    specify --> design: start design
+    design --> implement: start implement
+    implement --> review: start review
+    review --> validate: start validate
+    validate --> close: start close
+    close --> done: specworks close
+    done --> [*]
+
+    review --> review: fix here (small, local)
+    review --> implement: back to implement / test / code
+    review --> design: back to design
+    review --> specify: back to specify
+    validate --> specify: FAIL
+    validate --> design: FAIL
+    validate --> implement: FAIL
+    validate --> review: FAIL
+    implement --> design: an API was not agreed
+    design --> specify: the spec is wrong
+    implement --> specify: the spec is wrong
+
+    refine --> abandoned: abandon
+    specify --> abandoned: abandon
+    implement --> abandoned: abandon
+    abandoned --> [*]
+```
+
+`abandon` works from any phase before `done`; the diagram shows three of them.
+A change marked with `specworks skip-specs` goes through the same states, with
+no delta specs.
+
+### States
+
+| State | Skill | Main actions | Leaves when |
+|---|---|---|---|
+| refine | `/specworks-refine` | reads the code and the living docs; agrees the problem and its **outcomes** with you; compares 2-3 options against them; records the recommendation and the open questions in `refinement.md` | `refinement.md` is written (optional for a small change) |
+| specify | `/specworks-specify` | `spec find` for related requirements; writes the proposal, the delta specs (`REQ-…` with `AC-…` scenarios), `design.md` decisions and block diagram, `tasks.md` with `[test]` / `[code]` tasks; `check`, `trace --write` | `gate specify` passes |
+| design | `/specworks-design` | proposes the API (classes, functions, signatures, data shapes, errors), records it under `## Interfaces`, creates stubs that build and typecheck; existing tests stay green | `gate design` passes |
+| implement: test half | `/specworks-test` | one or more failing tests per acceptance criterion, tagged `@ac`, against the stubs; ticks `[test]` tasks | `gate test` passes |
+| implement: code half | `/specworks-code` | replaces the stubs with real code from the specs and design, tagged `@req`, without reading this change's tests; ticks `[code]` tasks | `gate code` passes |
+| review | `/specworks-review` | runs the suite; `specworks review` for drift candidates; reads the diff in both directions; records every finding and decision with `specworks finding` | `gate review` passes (no open finding) |
+| validate | `/specworks-validate` | runs `specworks validate` and reads the change; reports PASS or FAIL, each failure naming the phase that fixes it; changes nothing | PASS |
+| close | `/specworks-close` | registers new capabilities; updates the living `design.md` and its diagrams; `specworks close` merges the deltas into `spec.md`, regenerates `requirements.md` and archives the change; commits; offers to push | `specworks close` succeeds |
+| done | — | archived in `.specworks/changes/archive/<date>-<name>/`; its name stays taken | — |
+| abandoned | — | archived with its reason; its specs are not merged; its name stays taken | — |
+
+Every skill commits its phase with `specworks commit` once its gate passes
+(validate excepted), and never pushes; only close and done offer to push.
+`/specworks-build` runs design → implement (both halves in parallel) → review
+in cycles, and `/specworks-done` runs validate → close.
+
+### Transitions forward
+
+| Transition | Command | Condition | Decision | Question to you |
+|---|---|---|---|---|
+| (none) → refine | `specworks new <name>` | inside a git repository; the name is kebab-case and was never used; HEAD not detached | which module owns the change (the one whose behaviour changes); a branch per change unless `branch_per_change: false` | "Create `<name>` in `<module>`? (yes/no)"; when a change in flight already covers it: `1. continue <ref> (recommended)` / `2. start a new change` |
+| refine → specify | `specworks phase specify` (no gate) | `refinement.md` recorded, or skipped for a small change | the option to build; what is out of scope | "Ready to record the refinement? (yes/no)"; then `1. /specworks-specify <ref> (recommended)` / `2. Stop here` |
+| specify → design | `specworks start design` runs `gate specify` | `check` has no errors, `tasks.md` written, every criterion covered by a task, every outcome covered or out of scope | each related requirement **modified** or **left** with a reason; whether a design and a block diagram are needed | "Are these the right requirements and acceptance criteria? (yes/no)" (the change stops until you confirm); then `1. /specworks-build <ref> (recommended)` / `2. /specworks-design <ref>` / `3. Stop here` |
+| design → implement | `specworks start implement` runs `gate design` | `## Interfaces` exists, every file it names exists, build and typecheck pass, existing tests pass | the API shape, its errors and breaking changes; `None` when no API changes | "Create this API as stubs? (yes/no)"; then `1. /specworks-test <ref> (recommended)` / `2. /specworks-code <ref>` |
+| implement → review | `specworks start review` runs `gate test` then `gate code` | every `[test]` and `[code]` task ticked; every criterion has an `@ac` test and every requirement `@req` code; no unknown tag; removed requirements gone; the suite green | none: the halves meet here for the first time | `1. /specworks-review <ref> (recommended)` |
+| review → validate | `specworks start validate` runs `gate review` | `review.md` written, no open finding, every untagged changed file accounted for, tags complete, suite green | for each finding: fix the code, the test, the spec or the design, or accept it | per finding, numbered options (code, spec, design/API, accept) with one recommended; small ones grouped: "Apply these fixes? (yes/no)"; then `1. /specworks-done <ref> (recommended)` / `2. /specworks-validate <ref>` |
+| validate → close | `specworks start close` runs `gate validate` | the validate report has no critical failure | none: the verdict decides | PASS: `1. /specworks-close <ref> (recommended)` / `2. Stop here` |
+| close → done | `specworks close` | validate passes again with fresh commands; no living spec is broken; every new capability is registered | where a new capability lives (module, code path, prefix) | "Register `<name>` in `<module>` at `<code path>`? (yes/no)"; "Merge and archive? (yes/no)"; "Push `<branch>`? (yes/no)" |
+| any → abandoned | `specworks abandon --reason` | the change is not `done` | drop the change without merging anything | (you run it yourself) |
+
+### Transitions back
+
+| Transition | Command | Condition | Decision | Question to you |
+|---|---|---|---|---|
+| review → review | (fixed in review) | a small, local fix agreed with you | change the code, a test, the delta spec or one interface in place; `specworks finding` records it, ticked | "Apply these fixes? (yes/no)" |
+| review → implement | `specworks finding decide R<n> "back to implement / test / code: ..."`, `specworks phase implement` | a requirement far from done, or several tests to rewrite | which half: `test` (`test-gap`), `code` (`code-gap`, `tag`, `quality`) or both | per finding: numbered options with one recommended; in a build: "Start cycle 2: implement (test \| code) → review? (yes/no)" |
+| review → design | `back to design: ...`, `specworks phase design` | the code proved the API wrong, or the API changes for other callers | the new API; both halves follow again | in a build: "Start cycle 2: design → implement (test \| code) → review? (yes/no)" |
+| review → specify | `back to specify: ...`, `specworks phase specify` | behaviour no requirement describes, a wrong requirement, a new capability or a scope change | what the spec must say; the build stops | `1. /specworks-specify <ref> (recommended)` / `2. Stop here`; specify writes `done in specify`, and the build resumes at design |
+| validate → an earlier phase | `specworks phase <phase>`, then that phase's skill | a critical failure; each one names the phase that fixes it | go back to the earliest phase named | FAIL: the earliest phase as the recommended option (e.g. `specworks phase implement`, then `/specworks-code <ref>`) / `Stop here` |
+| implement → design | `specworks phase design` | a test or the code needs an API that was not agreed | add or change the interface before going on | `1. /specworks-design <ref> (recommended)` |
+| design or implement → specify | `specworks phase specify` | the spec turns out wrong or incomplete | fix the requirement before going on | `1. /specworks-specify <ref> (recommended)` |
+
+Going back with `phase` checks nothing; moving forward again with `start`
+runs only the gate of the phase just before the target
+([What `start` checks](Reference-Start-Rules)). Each finding that a step
+carries out gets a `done in <step>:` line (`specworks finding done`), and
+`specworks cycle` uses those lines to decide where the next build cycle starts
+([Review findings and build cycles](Reference-Findings)).
+
 ## What each gate requires
 
 | Gate | Passes when |
