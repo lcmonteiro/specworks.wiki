@@ -66,87 +66,17 @@ stateDiagram-v2
 
 ## Every state and transition
 
-The diagram shows each state of a change with its main actions, and each
-transition with the command that makes it. The tables after it give, for every
-transition, the condition that must hold, the decision behind it and the
-question the skill asks you.
+The picture shows each phase of a change with its main actions. The numbered
+solid arrows move forward when the gate passes, and the lettered dashed arrows
+go back to the phase that fixes a problem. The tables under the picture give,
+for each arrow, the command, the condition, the decision and the question the
+skill asks you. The tables below the picture give more detail.
 
-```mermaid
-stateDiagram-v2
-    direction TB
+![Lifecycle of a change: every phase with its main actions; numbered arrows forward when the gate passes, lettered dashed arrows back to the phase that fixes it](images/lifecycle.svg)
 
-    [*] --> refine: specworks new
-    refine: refine
-    refine: explore the problem and its outcomes
-    refine: compare 2-3 options, recommend one
-    refine: write refinement.md
+The picture is a hand-written SVG (`images/lifecycle.svg` in this wiki), with
+light and dark colours; edit it directly.
 
-    specify: specify
-    specify: proposal, related requirements
-    specify: delta specs (REQ + AC), design.md, tasks.md
-    specify: check, trace --write, gate specify
-
-    design: design
-    design: agree the API with you
-    design: record Interfaces in design.md
-    design: create stubs that build
-
-    state implement {
-        direction LR
-        test: test half
-        test: failing tests tagged @ac
-        test: tick the [test] tasks
-        --
-        code: code half
-        code: real code tagged @req
-        code: tick the [code] tasks
-    }
-
-    review: review
-    review: run the suite, specworks review
-    review: read the diff both ways
-    review: specworks finding add / decide / close
-
-    validate: validate
-    validate: read-only PASS / FAIL report
-    validate: completeness, correctness, coherence
-
-    close: close
-    close: register new capabilities
-    close: write the living design.md
-    close: merge deltas, archive
-
-    done: done (archived)
-    abandoned: abandoned (archived, specs not merged)
-
-    refine --> specify: phase specify
-    specify --> design: start design
-    design --> implement: start implement
-    implement --> review: start review
-    review --> validate: start validate
-    validate --> close: start close
-    close --> done: specworks close
-    done --> [*]
-
-    review --> review: fix here (small, local)
-    review --> implement: back to implement / test / code
-    review --> design: back to design
-    review --> specify: back to specify
-    validate --> specify: FAIL
-    validate --> design: FAIL
-    validate --> implement: FAIL
-    validate --> review: FAIL
-    implement --> design: an API was not agreed
-    design --> specify: the spec is wrong
-    implement --> specify: the spec is wrong
-
-    refine --> abandoned: abandon
-    specify --> abandoned: abandon
-    implement --> abandoned: abandon
-    abandoned --> [*]
-```
-
-`abandon` works from any phase before `done`; the diagram shows three of them.
 A change marked with `specworks skip-specs` goes through the same states, with
 no delta specs.
 

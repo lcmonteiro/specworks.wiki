@@ -1,0 +1,285 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1900 1050" width="1900" height="1050" role="img" aria-labelledby="title desc">
+<title id="title">Lifecycle of a specworks change</title>
+<desc id="desc">The phases of a change: refine and specify (plan); design, implement with its test and code halves in parallel, and review (the build cycle); validate and close (finish), then done. Numbered solid arrows move forward when the gate passes; lettered dashed arrows go back: A to specify, B to design, C to implement, D from validate to review, E fixes made in review, F abandon from any phase. Tables below give each transition's command, condition and question.</desc>
+<style>
+  svg { --bg: #ffffff; --ink: #1f2328; --muted: #59636e; --line: #59636e;
+        --card: #ffffff; --half: #f6f8fa; --plan: #ddf4ff; --plan-ink: #0969da; --build: #fbefff; --build-ink: #8250df;
+        --finish: #dafbe1; --finish-ink: #1a7f37; }
+  @media (prefers-color-scheme: dark) {
+    svg { --bg: #0d1117; --ink: #e6edf3; --muted: #9198a1; --line: #9198a1;
+          --card: #151b23; --half: #0d1117; --plan: #0c2d4b; --plan-ink: #4493f8; --build: #2b1a45; --build-ink: #ab7df8;
+          --finish: #0f2e1b; --finish-ink: #3fb950; }
+  }
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: var(--ink); }
+  .title { font-size: 20px; font-weight: 700; }
+  .name { font-size: 17px; font-weight: 600; }
+  .half-name { font-size: 14px; font-weight: 600; }
+  .sub, .label { font-size: 13px; fill: var(--muted); }
+  .caption { font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+  .note, .mono { font-size: 12px; fill: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .mono-s { font-size: 10px; fill: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .act { font-size: 13px; } .act-s { font-size: 12px; }
+  .row { font-size: 13px; } .colhead { font-size: 12px; font-weight: 600; fill: var(--muted); }
+  .back-label { font-size: 13px; font-weight: 600; }
+  .badge-text { font-size: 12px; font-weight: 700; fill: #ffffff; }
+  .card { fill: var(--card); stroke-width: 2; }
+  .half { fill: var(--half); stroke: var(--build-ink); stroke-width: 1; }
+  .abandon { fill: var(--card); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .sep { stroke: var(--line); stroke-width: 1; opacity: .35; }
+  .fwd { stroke: var(--line); stroke-width: 2.5; fill: none; }
+  .head, .badge-fwd, .start { fill: var(--line); }
+  .back { stroke-width: 2; fill: none; stroke-dasharray: 6 5; }
+  .b-plan { stroke: var(--plan-ink); } .h-plan, .dot-plan, .badge-plan { fill: var(--plan-ink); }
+  .b-build { stroke: var(--build-ink); } .h-build, .dot-build, .badge-build { fill: var(--build-ink); }
+  .badge-muted { fill: var(--muted); }
+  .plan { fill: var(--plan); } .build { fill: var(--build); } .finish { fill: var(--finish); }
+</style>
+<rect width="1900" height="1050" fill="var(--bg)"/>
+<text class="title" x="40" y="34" text-anchor="start">Lifecycle of a change</text>
+<text class="label" x="300" y="34" text-anchor="start">boxes: what each phase does · solid numbered arrows: forward when the gate passes · dashed lettered arrows: back to the phase that fixes it</text>
+<rect class="plan" x="112" y="56" width="426" height="316" rx="14"/>
+<text class="caption" x="128" y="80" text-anchor="start" style="fill: var(--plan-ink)">PLAN</text>
+<rect class="build" x="568" y="56" width="696" height="316" rx="14"/>
+<text class="caption" x="584" y="80" text-anchor="start" style="fill: var(--build-ink)">BUILD CYCLE</text>
+<text class="note" x="1248" y="80" text-anchor="end">/specworks-build</text>
+<rect class="finish" x="1294" y="56" width="572" height="316" rx="14"/>
+<text class="caption" x="1310" y="80" text-anchor="start" style="fill: var(--finish-ink)">FINISH</text>
+<text class="note" x="1850" y="80" text-anchor="end">/specworks-done</text>
+<path class="back b-plan" d="M672,140 V108"/>
+<circle class="dot-plan" cx="672" cy="140" r="4"/>
+<path class="back b-plan" d="M916,140 V108"/>
+<circle class="dot-plan" cx="916" cy="140" r="4"/>
+<path class="back b-plan" d="M1160,140 V108"/>
+<circle class="dot-plan" cx="1160" cy="140" r="4"/>
+<path class="back b-plan" d="M1398,140 V108"/>
+<circle class="dot-plan" cx="1398" cy="140" r="4"/>
+<path class="back b-plan" d="M1398,108 H434 V129"/>
+<polygon class="h-plan" points="434,140 428,129 440,129"/>
+<circle class="badge-plan" cx="482" cy="108" r="11"/>
+<text class="badge-text" x="482" y="112.5" text-anchor="middle">A</text>
+<text class="back-label" x="502" y="100" text-anchor="start" style="fill: var(--plan-ink)">the spec is wrong → back to specify</text>
+<path class="back b-build" d="M844,350 V402"/>
+<circle class="dot-build" cx="844" cy="350" r="4"/>
+<path class="back b-build" d="M1108,350 V402"/>
+<circle class="dot-build" cx="1108" cy="350" r="4"/>
+<path class="back b-build" d="M1346,350 V402"/>
+<circle class="dot-build" cx="1346" cy="350" r="4"/>
+<path class="back b-build" d="M1346,402 H672 V361"/>
+<polygon class="h-build" points="672,350 666,361 678,361"/>
+<circle class="badge-build" cx="648" cy="402" r="11"/>
+<text class="badge-text" x="648" y="406.5" text-anchor="middle">B</text>
+<text class="back-label" x="628" y="406.5" text-anchor="end" style="fill: var(--build-ink)">the API is wrong or missing → back to design</text>
+<path class="back b-build" d="M1160,350 V430"/>
+<circle class="dot-build" cx="1160" cy="350" r="4"/>
+<path class="back b-build" d="M1398,350 V430"/>
+<circle class="dot-build" cx="1398" cy="350" r="4"/>
+<path class="back b-build" d="M1398,430 H974 V361"/>
+<polygon class="h-build" points="974,350 968,361 980,361"/>
+<circle class="badge-build" cx="950" cy="430" r="11"/>
+<text class="badge-text" x="950" y="434.5" text-anchor="middle">C</text>
+<text class="back-label" x="930" y="434.5" text-anchor="end" style="fill: var(--build-ink)">a test or the code falls short → back to implement (test, code or both)</text>
+<path class="back b-build" d="M1450,350 V458"/>
+<circle class="dot-build" cx="1450" cy="350" r="4"/>
+<path class="back b-build" d="M1450,458 H1212 V361"/>
+<polygon class="h-build" points="1212,350 1206,361 1218,361"/>
+<circle class="badge-build" cx="1188" cy="458" r="11"/>
+<text class="badge-text" x="1188" y="462.5" text-anchor="middle">D</text>
+<text class="back-label" x="1168" y="462.5" text-anchor="end" style="fill: var(--build-ink)">validate FAIL → back to review</text>
+<rect class="card" x="130" y="140" width="172" height="210" rx="10" style="stroke: var(--plan-ink)"/>
+<text class="name" x="216.0" y="166" text-anchor="middle">refine</text>
+<text class="mono" x="216.0" y="184" text-anchor="middle">/specworks-refine</text>
+<line class="sep" x1="142" y1="196" x2="290" y2="196"/>
+<text class="act" x="143" y="220" text-anchor="start">the problem and its</text>
+<text class="act" x="143" y="242" text-anchor="start">expected outcomes</text>
+<text class="act" x="143" y="264" text-anchor="start">2-3 options compared</text>
+<text class="act" x="143" y="286" text-anchor="start">one recommended</text>
+<text class="act" x="143" y="308" text-anchor="start">→ refinement.md</text>
+<rect class="card" x="348" y="140" width="172" height="210" rx="10" style="stroke: var(--plan-ink)"/>
+<text class="name" x="434.0" y="166" text-anchor="middle">specify</text>
+<text class="mono" x="434.0" y="184" text-anchor="middle">/specworks-specify</text>
+<line class="sep" x1="360" y1="196" x2="508" y2="196"/>
+<text class="act" x="361" y="220" text-anchor="start">related requirements</text>
+<text class="act" x="361" y="242" text-anchor="start">delta specs (REQ, AC)</text>
+<text class="act" x="361" y="264" text-anchor="start">design decisions</text>
+<text class="act" x="361" y="286" text-anchor="start">tasks [test] / [code]</text>
+<text class="act" x="361" y="308" text-anchor="start">you confirm the REQs</text>
+<rect class="card" x="586" y="140" width="172" height="210" rx="10" style="stroke: var(--build-ink)"/>
+<text class="name" x="672.0" y="166" text-anchor="middle">design</text>
+<text class="mono" x="672.0" y="184" text-anchor="middle">/specworks-design</text>
+<line class="sep" x1="598" y1="196" x2="746" y2="196"/>
+<text class="act" x="599" y="220" text-anchor="start">the API, agreed</text>
+<text class="act" x="599" y="242" text-anchor="start">with you, recorded</text>
+<text class="act" x="599" y="264" text-anchor="start">in design.md</text>
+<text class="act" x="599" y="286" text-anchor="start">stubs that build</text>
+<text class="act" x="599" y="308" text-anchor="start">old tests stay green</text>
+<rect class="card" x="804" y="140" width="224" height="210" rx="10" style="stroke: var(--build-ink)"/>
+<text class="name" x="916.0" y="166" text-anchor="middle">implement</text>
+<text class="sub" x="916.0" y="184" text-anchor="middle">two halves, in parallel</text>
+<rect class="half" x="812" y="196" width="100" height="144" rx="8"/>
+<text class="half-name" x="862" y="218" text-anchor="middle">test</text>
+<text class="mono-s" x="862" y="234" text-anchor="middle">/specworks-test</text>
+<text class="act-s" x="862" y="258" text-anchor="middle">failing tests</text>
+<text class="act-s" x="862" y="275" text-anchor="middle">tagged @ac</text>
+<text class="act-s" x="862" y="292" text-anchor="middle">per criterion</text>
+<rect class="half" x="920" y="196" width="100" height="144" rx="8"/>
+<text class="half-name" x="970" y="218" text-anchor="middle">code</text>
+<text class="mono-s" x="970" y="234" text-anchor="middle">/specworks-code</text>
+<text class="act-s" x="970" y="258" text-anchor="middle">real code</text>
+<text class="act-s" x="970" y="275" text-anchor="middle">tagged @req</text>
+<text class="act-s" x="970" y="292" text-anchor="middle">never reads</text>
+<text class="act-s" x="970" y="309" text-anchor="middle">the tests</text>
+<rect class="card" x="1074" y="140" width="172" height="210" rx="10" style="stroke: var(--build-ink)"/>
+<text class="name" x="1160.0" y="166" text-anchor="middle">review</text>
+<text class="mono" x="1160.0" y="184" text-anchor="middle">/specworks-review</text>
+<line class="sep" x1="1086" y1="196" x2="1234" y2="196"/>
+<text class="act" x="1087" y="220" text-anchor="start">run the suite</text>
+<text class="act" x="1087" y="242" text-anchor="start">drift, both ways</text>
+<text class="act" x="1087" y="264" text-anchor="start">decide each finding</text>
+<text class="act" x="1087" y="286" text-anchor="start">→ review.md</text>
+<rect class="card" x="1312" y="140" width="172" height="210" rx="10" style="stroke: var(--finish-ink)"/>
+<text class="name" x="1398.0" y="166" text-anchor="middle">validate</text>
+<text class="mono" x="1398.0" y="184" text-anchor="middle">/specworks-validate</text>
+<line class="sep" x1="1324" y1="196" x2="1472" y2="196"/>
+<text class="act" x="1325" y="220" text-anchor="start">read-only check</text>
+<text class="act" x="1325" y="242" text-anchor="start">PASS / FAIL report</text>
+<text class="act" x="1325" y="264" text-anchor="start">each failure names</text>
+<text class="act" x="1325" y="286" text-anchor="start">the phase to fix it</text>
+<text class="act" x="1325" y="308" text-anchor="start">changes nothing</text>
+<rect class="card" x="1530" y="140" width="172" height="210" rx="10" style="stroke: var(--finish-ink)"/>
+<text class="name" x="1616.0" y="166" text-anchor="middle">close</text>
+<text class="mono" x="1616.0" y="184" text-anchor="middle">/specworks-close</text>
+<line class="sep" x1="1542" y1="196" x2="1690" y2="196"/>
+<text class="act" x="1543" y="220" text-anchor="start">register capabilities</text>
+<text class="act" x="1543" y="242" text-anchor="start">living design.md</text>
+<text class="act" x="1543" y="264" text-anchor="start">merge the specs into</text>
+<text class="act" x="1543" y="286" text-anchor="start">the living docs</text>
+<text class="act" x="1543" y="308" text-anchor="start">archive, offer push</text>
+<path class="back b-build" d="M1246,290 C1278,290 1278,332 1257,332"/>
+<polygon class="h-build" points="1246,332 1257,326 1257,338"/>
+<circle class="badge-build" cx="1274" cy="311" r="11"/>
+<text class="badge-text" x="1274" y="315.5" text-anchor="middle">E</text>
+<text class="act-s" x="1087" y="312" text-anchor="start">small, agreed fixes</text>
+<text class="act-s" x="1087" y="329" text-anchor="start">are made here ↻</text>
+<rect class="card" x="1748" y="215" width="100" height="60" rx="30" style="stroke: var(--finish-ink); fill: var(--finish)"/>
+<text class="name" x="1798" y="242" text-anchor="middle">done</text>
+<text class="sub" x="1798" y="260" text-anchor="middle">archived</text>
+<rect class="abandon" x="1638" y="402" width="210" height="56" rx="28"/>
+<text class="name" x="1743" y="427" text-anchor="middle" style="fill: var(--muted)">abandoned</text>
+<text class="sub" x="1743" y="445" text-anchor="middle">archived, specs not merged</text>
+<circle class="badge-muted" cx="1622" cy="430" r="11"/>
+<text class="badge-text" x="1622" y="434.5" text-anchor="middle">F</text>
+<text class="label" x="1743" y="480" text-anchor="middle">from any phase before done</text>
+<circle class="start" cx="44" cy="245" r="9"/>
+<path class="fwd" d="M53,245 H119"/>
+<polygon class="head" points="130,245 119,239 119,251"/>
+<circle class="badge-fwd" cx="88.5" cy="245" r="11"/>
+<text class="badge-text" x="88.5" y="249.5" text-anchor="middle">1</text>
+<path class="fwd" d="M302,245 H337"/>
+<polygon class="head" points="348,245 337,239 337,251"/>
+<circle class="badge-fwd" cx="322.0" cy="245" r="11"/>
+<text class="badge-text" x="322.0" y="249.5" text-anchor="middle">2</text>
+<path class="fwd" d="M520,245 H575"/>
+<polygon class="head" points="586,245 575,239 575,251"/>
+<circle class="badge-fwd" cx="550.0" cy="245" r="11"/>
+<text class="badge-text" x="550.0" y="249.5" text-anchor="middle">3</text>
+<path class="fwd" d="M758,245 H793"/>
+<polygon class="head" points="804,245 793,239 793,251"/>
+<circle class="badge-fwd" cx="778.0" cy="245" r="11"/>
+<text class="badge-text" x="778.0" y="249.5" text-anchor="middle">4</text>
+<path class="fwd" d="M1028,245 H1063"/>
+<polygon class="head" points="1074,245 1063,239 1063,251"/>
+<circle class="badge-fwd" cx="1048.0" cy="245" r="11"/>
+<text class="badge-text" x="1048.0" y="249.5" text-anchor="middle">5</text>
+<path class="fwd" d="M1246,245 H1301"/>
+<polygon class="head" points="1312,245 1301,239 1301,251"/>
+<circle class="badge-fwd" cx="1276.0" cy="245" r="11"/>
+<text class="badge-text" x="1276.0" y="249.5" text-anchor="middle">6</text>
+<path class="fwd" d="M1484,245 H1519"/>
+<polygon class="head" points="1530,245 1519,239 1519,251"/>
+<circle class="badge-fwd" cx="1504.0" cy="245" r="11"/>
+<text class="badge-text" x="1504.0" y="249.5" text-anchor="middle">7</text>
+<path class="fwd" d="M1702,245 H1737"/>
+<polygon class="head" points="1748,245 1737,239 1737,251"/>
+<circle class="badge-fwd" cx="1722.0" cy="245" r="11"/>
+<text class="badge-text" x="1722.0" y="249.5" text-anchor="middle">8</text>
+<text class="caption" x="40" y="520" text-anchor="start" style="fill: var(--ink)">FORWARD: THE GATE PASSES</text>
+<text class="colhead" x="92" y="546" text-anchor="start">command</text>
+<text class="colhead" x="390" y="546" text-anchor="start">condition</text>
+<text class="colhead" x="1060" y="546" text-anchor="start">decision / what you are asked</text>
+<line class="sep" x1="40" y1="554" x2="1860" y2="554"/>
+<circle class="badge-fwd" cx="62" cy="573.5" r="11"/>
+<text class="badge-text" x="62" y="578.0" text-anchor="middle">1</text>
+<text class="mono" x="92" y="578" text-anchor="start">specworks new &lt;name&gt;</text>
+<text class="row" x="390" y="578" text-anchor="start">a git repository, a new kebab-case name; its own branch unless branch_per_change: false</text>
+<text class="row" x="1060" y="578" text-anchor="start">“Create &lt;name&gt; in &lt;module&gt;? (yes/no)”</text>
+<circle class="badge-fwd" cx="62" cy="600.5" r="11"/>
+<text class="badge-text" x="62" y="605.0" text-anchor="middle">2</text>
+<text class="mono" x="92" y="605" text-anchor="start">specworks phase specify</text>
+<text class="row" x="390" y="605" text-anchor="start">no gate: refinement.md recorded (refine is optional for a small change)</text>
+<text class="row" x="1060" y="605" text-anchor="start">“Ready to record the refinement? (yes/no)”</text>
+<circle class="badge-fwd" cx="62" cy="627.5" r="11"/>
+<text class="badge-text" x="62" y="632.0" text-anchor="middle">3</text>
+<text class="mono" x="92" y="632" text-anchor="start">specworks start design</text>
+<text class="row" x="390" y="632" text-anchor="start">gate specify: specs and tasks valid, every criterion covered by a task</text>
+<text class="row" x="1060" y="632" text-anchor="start">“Are these the right requirements and acceptance criteria? (yes/no)”</text>
+<circle class="badge-fwd" cx="62" cy="654.5" r="11"/>
+<text class="badge-text" x="62" y="659.0" text-anchor="middle">4</text>
+<text class="mono" x="92" y="659" text-anchor="start">specworks start implement</text>
+<text class="row" x="390" y="659" text-anchor="start">gate design: Interfaces written, the files exist, build and typecheck pass, old tests green</text>
+<text class="row" x="1060" y="659" text-anchor="start">“Create this API as stubs? (yes/no)”</text>
+<circle class="badge-fwd" cx="62" cy="681.5" r="11"/>
+<text class="badge-text" x="62" y="686.0" text-anchor="middle">5</text>
+<text class="mono" x="92" y="686" text-anchor="start">specworks start review</text>
+<text class="row" x="390" y="686" text-anchor="start">gates test and code: tasks ticked, every AC has @ac, every REQ has @req, suite green</text>
+<text class="row" x="1060" y="686" text-anchor="start">none: the two halves meet here for the first time</text>
+<circle class="badge-fwd" cx="62" cy="708.5" r="11"/>
+<text class="badge-text" x="62" y="713.0" text-anchor="middle">6</text>
+<text class="mono" x="92" y="713" text-anchor="start">specworks start validate</text>
+<text class="row" x="390" y="713" text-anchor="start">gate review: no open finding, every changed file accounted for, suite green</text>
+<text class="row" x="1060" y="713" text-anchor="start">per finding: fix the code, test, spec or design, or accept it</text>
+<circle class="badge-fwd" cx="62" cy="735.5" r="11"/>
+<text class="badge-text" x="62" y="740.0" text-anchor="middle">7</text>
+<text class="mono" x="92" y="740" text-anchor="start">specworks start close</text>
+<text class="row" x="390" y="740" text-anchor="start">gate validate: PASS, no critical failure</text>
+<text class="row" x="1060" y="740" text-anchor="start">“1. /specworks-close &lt;ref&gt; (recommended)  2. Stop here”</text>
+<circle class="badge-fwd" cx="62" cy="762.5" r="11"/>
+<text class="badge-text" x="62" y="767.0" text-anchor="middle">8</text>
+<text class="mono" x="92" y="767" text-anchor="start">specworks close</text>
+<text class="row" x="390" y="767" text-anchor="start">validate again with fresh commands; every new capability registered</text>
+<text class="row" x="1060" y="767" text-anchor="start">“Register &lt;name&gt;…? (yes/no)”  “Merge and archive? (yes/no)”  “Push &lt;branch&gt;? (yes/no)”</text>
+<text class="caption" x="40" y="820" text-anchor="start" style="fill: var(--build-ink)">BACK: THE PHASE THAT FIXES IT</text>
+<text class="colhead" x="92" y="846" text-anchor="start">command</text>
+<text class="colhead" x="390" y="846" text-anchor="start">condition</text>
+<text class="colhead" x="1060" y="846" text-anchor="start">decision / what you are asked</text>
+<line class="sep" x1="40" y1="854" x2="1860" y2="854"/>
+<circle class="badge-plan" cx="62" cy="873.5" r="11"/>
+<text class="badge-text" x="62" y="878.0" text-anchor="middle">A</text>
+<text class="mono" x="92" y="878" text-anchor="start">specworks phase specify</text>
+<text class="row" x="390" y="878" text-anchor="start">behaviour no requirement describes, a wrong requirement, a scope change</text>
+<text class="row" x="1060" y="878" text-anchor="start">“1. /specworks-specify &lt;ref&gt; (recommended)”: the build stops, then resumes at design</text>
+<circle class="badge-build" cx="62" cy="900.5" r="11"/>
+<text class="badge-text" x="62" y="905.0" text-anchor="middle">B</text>
+<text class="mono" x="92" y="905" text-anchor="start">specworks phase design</text>
+<text class="row" x="390" y="905" text-anchor="start">the code proved the API wrong, or a half needs an API that was not agreed</text>
+<text class="row" x="1060" y="905" text-anchor="start">“Start cycle 2: design → implement (test | code) → review? (yes/no)”</text>
+<circle class="badge-build" cx="62" cy="927.5" r="11"/>
+<text class="badge-text" x="62" y="932.0" text-anchor="middle">C</text>
+<text class="mono" x="92" y="932" text-anchor="start">specworks phase implement</text>
+<text class="row" x="390" y="932" text-anchor="start">code-gap, tag or quality → code half; test-gap → test half</text>
+<text class="row" x="1060" y="932" text-anchor="start">“Start cycle 2: implement (test | code) → review? (yes/no)”</text>
+<circle class="badge-build" cx="62" cy="954.5" r="11"/>
+<text class="badge-text" x="62" y="959.0" text-anchor="middle">D</text>
+<text class="mono" x="92" y="959" text-anchor="start">specworks phase review</text>
+<text class="row" x="390" y="959" text-anchor="start">validate FAIL that needs a review decision</text>
+<text class="row" x="1060" y="959" text-anchor="start">the earliest phase named is recommended, or “Stop here”</text>
+<circle class="badge-build" cx="62" cy="981.5" r="11"/>
+<text class="badge-text" x="62" y="986.0" text-anchor="middle">E</text>
+<text class="mono" x="92" y="986" text-anchor="start">(stays in review)</text>
+<text class="row" x="390" y="986" text-anchor="start">a small, local fix you agree to; recorded with specworks finding</text>
+<text class="row" x="1060" y="986" text-anchor="start">“Apply these fixes? (yes/no)”, or numbered options per finding</text>
+<circle class="badge-muted" cx="62" cy="1008.5" r="11"/>
+<text class="badge-text" x="62" y="1013.0" text-anchor="middle">F</text>
+<text class="mono" x="92" y="1013" text-anchor="start">specworks abandon --reason</text>
+<text class="row" x="390" y="1013" text-anchor="start">any phase before done; nothing is merged, the name stays taken</text>
+<text class="row" x="1060" y="1013" text-anchor="start">you run it yourself</text>
+</svg>
