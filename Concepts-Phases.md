@@ -66,7 +66,7 @@ stateDiagram-v2
 
 ## Every state and transition
 
-The picture shows each phase of a change with its main actions. The numbered
+The picture shows each phase of a change with its main actions and the artifacts it writes. The numbered
 solid arrows move forward when the gate passes, and the lettered dashed arrows
 go back to the phase that fixes a problem. The tables under the picture give,
 for each arrow, the command, the condition, the decision and the question the
