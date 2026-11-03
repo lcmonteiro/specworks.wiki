@@ -21,6 +21,20 @@ of date: run specworks update` when they are behind).
 
 ## Set up a project
 
+Setting up takes two steps: `specworks init` installs the config and the
+agent skills, then a skill sets the project up with you:
+
+| Your repository | Run in your agent | What it does |
+|---|---|---|
+| empty, no code yet (greenfield) | **`/specworks-start`** | asks what the project is, recommends its tooling, proposes its structure (modules, capabilities and their folders) as a tree and, once you approve it, creates it, with the commands, the context and the first `docs/architecture.md` |
+| already has code (brownfield) | **`/specworks-adopt`** | finds the test and lint commands from the build files and CI, writes a short `context`, maps the code to **capabilities** with you and writes the first `docs/architecture.md`; then `/specworks-baseline` records what each capability already does |
+
+Neither skill writes source code: start creates the configs, the docs and
+empty capability folders, and adopt changes no behaviour. Both run after
+`specworks init`, the step that installs them.
+
+### 1. Install the config and the skills
+
 In the project's root folder, which must be a git repository (`git init`
 if it is not: specworks keeps each change on its own branch):
 
@@ -44,21 +58,24 @@ skill   .claude/skills/specworks-build/SKILL.md
   skills go to the fewest folders the tools read: `.claude/skills/` for
   Claude Code or both, `.github/skills/` for Copilot alone.
 
-Not sure what to do next? Run **`/specworks-onboard`** in your agent: it reads
-the project through the CLI, says where it stands and which skill comes next,
-and answers questions, without changing anything ([/specworks-onboard](Skills-Onboard)).
+### 2. Set the project up with a skill
 
-On a repository with no code yet, run **`/specworks-start`**: it asks what
-the project is, recommends its tooling, proposes its structure (capabilities
-and their folders) as a tree and, once you approve it, creates it
-([/specworks-start](Skills-Start)).
+**New repository, no code yet:** run **`/specworks-start`**
+([/specworks-start](Skills-Start)). It stops at a tree of the proposed
+structure and creates nothing before you approve it. Then your first change
+starts with `/specworks-refine`, usually the one that sets up the stack.
 
-On a project that already has code, run **`/specworks-adopt`**. It finds the test and lint commands from the build files and CI, writes a
-short `context`, and maps the code to **capabilities** with you. See
-[/specworks-adopt](Skills-Adopt). Then `/specworks-baseline` records what each
-capability already does as its living spec ([/specworks-baseline](Skills-Baseline)).
+**Existing code:** run **`/specworks-adopt`** ([/specworks-adopt](Skills-Adopt)).
+It changes no behaviour. Then, one capability at a time,
+`/specworks-baseline <capability>` records what it already does as its living
+spec ([/specworks-baseline](Skills-Baseline)), and `/specworks-done` closes it.
 
-Or do it by hand: set `commands` and `context` with `specworks config set`
+Not sure which one applies, or what to do next? Run **`/specworks-onboard`**:
+it reads the project through the CLI, says where it stands and which skill
+comes next, and answers questions, without changing anything
+([/specworks-onboard](Skills-Onboard)).
+
+**Or do it by hand:** set `commands` and `context` with `specworks config set`
 ([Configuration: `.specworks/config.yml`](Reference-Configuration)), then register each capability:
 
 ```console
