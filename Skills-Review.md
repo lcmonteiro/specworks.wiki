@@ -16,12 +16,12 @@ first time.
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Start the phase, run the suite | `specworks start review --change <ref>`; `specworks run test --change <ref>` | runs implement's gate, `gate test` then `gate code` (the test run is reused when the code did not change). Exit 1 → `/specworks-test` (open `[test]` tasks, criteria without tests) or `/specworks-code` (open `[code]` tasks, untagged requirements). Every failing test is a finding: `code-gap` (the code does not do what the criterion says), `test-gap` (the test checks something the criterion does not say) or `spec-gap` (an ambiguous criterion the halves read differently) |
+| 1 | Start the phase, run the suite | `specworks start review --change <ref>`; `specworks run test --change <ref>` | runs implement's gate, `gate test` then `gate code`; neither runs the suite, so `run test` is the first time the change's tests meet its code. Reads the module's `docs/architecture.md` first, when there is one. Exit 1 → `/specworks-test` (open `[test]` tasks, criteria without tests) or `/specworks-code` (open `[code]` tasks, untagged requirements). Every failing test is a finding: `code-gap` (the code does not do what the criterion says), `test-gap` (the test checks something the criterion does not say) or `spec-gap` (an ambiguous criterion the halves read differently) |
 | 2 | Collect drift candidates | `specworks review --change <ref> --json [--base <branch>]` | spec → code: `reqWithoutCode`, `acWithoutTests`, `removedStillTagged`, `unknownTags`; code → spec: `untracedSource`, `untracedTests` |
 | 3 | Read the diff in both directions | `git diff <base>...HEAD`, `git status` | does tagged code do exactly what each requirement says; is every new behaviour covered; would each test fail if the behaviour broke; tags; Interfaces and Decisions; security, data loss, error handling |
 | 4 | Propose a change per finding, decide with you | `specworks run test`, `specworks check`, `specworks spec show <cap> --json` (for a small fix here) or `specworks phase <specify\|design\|implement>` (to send it back) | each finding classified (`spec-gap`, `code-gap`, `design-gap`, `test-gap`, `tag`, `quality`) and asked as numbered options (code, spec, design/API or accept), one recommended; small obvious ones grouped in one "Apply these fixes? (yes/no)" |
 | 5 | Write `review.md` | `specworks instructions review --change <ref> --json` | template and rules |
-| 6 | Gate and trace | `specworks gate review [--allow-open]`; `specworks trace --write` | open findings, unknown types, unaccounted files, a red suite |
+| 6 | Gate and trace | `specworks gate review [--allow-open]`; `specworks trace --write` | open findings, unknown types, unaccounted files, failing tests (only the touched capabilities' test folders when `commands.test_scoped` is set) |
 | 7 | Report and stop | — | findings by type and decision; what changed; anything sent back (then it stops there instead of suggesting validate). Ends with `1. /specworks-done <ref> (recommended)`, `2. /specworks-validate <ref>` or `3. Stop here` |
 
 ## Fix here, or send back
@@ -32,6 +32,7 @@ first time.
 | **test** | fix the test so it checks its criterion, run the tests | `/specworks-test`: several tests, or a criterion with none |
 | **spec** | edit the delta spec (ADDED with the next free ID, MODIFIED with the whole block), add its test, tag and task, `specworks check` | `/specworks-specify`: several requirements, a new capability, or the scope changes |
 | **design / API** | one interface, no other callers: update Interfaces (or the Decision), code and tests together | `/specworks-design`: the API changes for other callers or several interfaces; both halves follow again |
+| **design text only** | | `back to design only:`: the fix touches only `design.md`, no test or code follows; the next cycle is design → review |
 
 To send it back: record the finding open with the agreed proposal
 (`back to <phase>: ...`), then `specworks phase <specify|design|implement> --change <ref>`
@@ -107,9 +108,11 @@ agreed with the user. When the gate passes, stop and suggest
 
 **Inside `/specworks-build`**: do not apply fixes here. Record every finding
 that needs work as open, with the agreed proposal as `back to
-<specify|design|implement|test|code>: ...`; the build runs the steps those
-findings need next (`specworks cycle --change "<ref>"`): only the code half,
-only the test half, both halves (`implement`), or design and then both.
+<specify|design|implement|test|code>: ...`, or `back to design only: ...`
+when the design fix needs no test or code change; the build runs the steps
+those findings need next (`specworks cycle --change "<ref>"`): only the code
+half, only the test half, both halves (`implement`), design and then both, or
+design alone.
 
 **Running the CLI**: use `specworks <cmd>`. If it is not on PATH, use
 `uv run specworks <cmd>` (inside the specworks repo) or
@@ -158,12 +161,12 @@ next step the same way: the next skill (recommended), any alternative, and
    specworks start review --change "<ref>"
    ```
    It runs implement's gate, `gate test` then `gate code`, and moves the
-   change to review only if both pass. Its test run costs nothing when the
-   code has not changed since the code gate: that result is reused (`same
-   code as the run at ...`). If `gate test` fails (open `[test]` tasks,
-   criteria without tests), stop and suggest `/specworks-test <ref>`; if
-   `gate code` fails (open `[code]` tasks, untagged requirements), suggest
-   `/specworks-code <ref>`. Reviewing unfinished work finds noise.
+   change to review only if both pass. Neither gate runs the suite: it
+   first runs in the next step, at `specworks run test`. If `gate test`
+   fails (open `[test]` tasks, criteria without tests), stop and suggest
+   `/specworks-test <ref>`; if `gate code` fails (open `[code]` tasks,
+   untagged requirements), suggest `/specworks-code <ref>`. Reviewing
+   unfinished work finds noise.
 
    Then run the suite: this is the first time the change's tests meet its
    code.
@@ -176,6 +179,8 @@ next step the same way: the next skill (recommended), any alternative, and
    the **test** (`test-gap`: it checks something the criterion does not
    say), or the **spec** (`spec-gap`: the criterion is ambiguous, and the
    two halves read it differently).
+
+Read the module's `<docsPath>/architecture.md` first (`docsPath` of the module in `specworks context`); when there is none yet, go on without it.
 
 2. **Collect the drift candidates**
 
@@ -268,6 +273,9 @@ next step the same way: the next skill (recommended), any alternative, and
    specworks finding decide R<n> --change "<ref>" "back to <step>: <proposal>"   # or "accepted: <reason>", which ticks it
    specworks finding close R<n> --change "<ref>" "<what was fixed or confirmed>"
    ```
+   Propose `back to design only: <proposal>` when the design fix needs no test
+   or code change (design.md text only): the next cycle runs design, then
+   review, with no implement half.
    A finding fixed here is added, then closed with what changed; one sent
    back stays open with its Decision. Follow `template` and `instruction`
    for the rest: every file from `untracedSource` / `untracedTests` under

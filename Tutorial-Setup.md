@@ -196,7 +196,7 @@ links                        REQ-LINK-  0 req  src/shortlink/docs/spec.md
 >   `specworks init` and creates nothing by hand).
 > - `context`: constraints every artifact must respect ("standard library
 >   only"); never copied into an artifact.
-> - `commands.test`: the project can be tested; the design and code gates need it.
+> - `commands.test`: the project can be tested; the design and review gates and validate need it.
 > - `capabilities[].docsPath` with `hasSpec: false`: `links` has no living spec
 >   yet, so the first change will ADD its first requirements.
 > - `changes: []`: nothing in flight, so refine creates a new change.

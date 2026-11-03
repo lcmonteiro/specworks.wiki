@@ -56,7 +56,7 @@ fewest folders that cover them ([Configuration](Reference-Configuration#tools)).
 | [/specworks-specify](Skills-Specify) | specify | proposal, delta specs (REQ/AC), design notes, tasks, traceability |
 | [/specworks-design](Skills-Design) | design | decide the API with you, record it in `design.md`, create stubs |
 | [/specworks-test](Skills-Test) | implement (test half) | failing tests tagged `@ac`, one or more per criterion, from the specs and design only |
-| [/specworks-code](Skills-Code) | implement (code half) | implement the `[code]` tasks, tag `@req`, suite green; never reads this change's tests |
+| [/specworks-code](Skills-Code) | implement (code half) | implement the `[code]` tasks, tag `@req`, build, typecheck and lint green; never reads or runs the tests |
 | [/specworks-review](Skills-Review) | review | find drift between code, spec and design → `review.md` |
 | [/specworks-build](Skills-Build) | design → implement → review | chain them, with the test and code halves in parallel, in cycles, until the review is clean |
 | [/specworks-validate](Skills-Validate) | validate | read-only PASS/FAIL report |
@@ -77,7 +77,10 @@ can pass parameters (`<!-- specworks:include <name> key=value -->`, filling
 ends with one closing question: yes/no, or numbered options with one marked
 recommended), `phase-subagents` (how `/specworks-build` and `/specworks-done`
 run each phase in a fresh subagent), `committing` (commit the phase with
-`specworks commit`), `back-from-review` and `start-implement`.
+`specworks commit`), `back-from-review`, `start-implement`, `architecture`
+(the structure of a project's `docs/architecture.md`, for adopt, start and
+close) and `reading-architecture` (refine, specify, design, review and onboard
+read it first).
 
 **Running the CLI** (every skill):
 

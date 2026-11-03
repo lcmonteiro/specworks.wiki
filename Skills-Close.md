@@ -21,12 +21,14 @@ capabilities, the config: no code, tests or delta specs.
 | 2 | Register new capabilities | `specworks spec show <ref> --json` (`"new": true`), then `specworks capability add <name> --path <code path> [--module <m>] [--prefix <P>] [--description "<one line>"]` | asks "Register `<name>` in `<module>` at `<code path>`? (yes/no)" (on no, takes your module and path); keeps the prefix the delta's IDs already use |
 | 3 | Show the merge plan | `specworks close --change <ref> --dry-run --no-run` | per capability: living spec (new or existing), requirements ADDED / MODIFIED / REMOVED. `--no-run` (only with `--dry-run`) skips test, lint and typecheck, which step 1 just ran; step 5 runs them again before anything is written. Asks "Merge and archive? (yes/no)" |
 | 4 | Living design and its diagrams | `specworks context --json` (`docsPath`); `specworks diagrams --dir <docsPath>` | where to write `design.md` and `diagrams/`; the change's block diagram (`diagrams/<capability>-blocks.d2`) replaces the living one when the change was structural; done before archiving, because the change folder moves in step 5 |
+| 4b | The project's architecture | `specworks context --json` (the module's `docsPath`); `specworks diagrams --dir <docsPath>` | updates `docs/architecture.md` when the change adds or removes a capability, changes what flows between capabilities, or adds a cross-capability decision or a term; writes it when it is missing (`close` refuses without it) |
 | 5 | Merge and archive | `specworks close --change <ref>` | `merged ... -> ...`, `archived -> ...` |
 | 6 | Report and stop | — | docs written, requirements changed, capabilities registered, archive path; the living docs, the archive and the code were committed together by the skill (`specworks commit`, subject `<ref>: close`); asks "Push `<branch>`? (yes/no)", pushes with `git push -u origin <branch>` on yes and relays the pull request link the remote prints (or builds one for github.com and gitlab.com). After a `baseline-<capability>` change it names the next capability with 0 requirements in `specworks spec list` (`/specworks-baseline <capability>`), or, when none is left, that new work starts with `/specworks-refine`, the waiting `fix-*` changes of suspected bugs first. Ends with numbered options, e.g. `1. Commit and open a PR (recommended)`, `2. /specworks-baseline <next capability>`, `3. Stop here` |
 
 ## What `specworks close` does
 
-1. Runs validate with fresh project commands; refuses a change that does not
+1. Refuses a change whose module has no `docs/architecture.md`, then runs
+   validate with fresh project commands; refuses a change that does not
    pass, and a living spec that `check` finds broken.
 2. Applies every delta to `spec.md`: ADDED appended, MODIFIED replaced in
    place by ID, REMOVED deleted, everything else kept.
@@ -43,7 +45,18 @@ introduced it), Interfaces, Constraints. Decisions review.md overturned are
 dropped; task-level detail is left out. It keeps one block diagram of the
 capability as it is now: the change's `diagrams/<capability>-blocks.d2`
 replaces it when the change altered structure, and otherwise ("No structural
-change") it stays as it was. There is no separate `architecture.md`.
+change") it stays as it was.
+
+## The project's architecture
+
+Before `specworks close`, the skill checks the module's
+`<docsPath>/architecture.md` (`docsPath` of the module in `specworks context
+--json`) against the change, and updates it when the change adds or removes a
+capability, changes what flows between capabilities, adds a cross-capability
+decision, or adds a term to the glossary; it writes it when it is missing, since
+`specworks close` refuses a module without one. Its structure (Overview;
+Capabilities and how they interact, with `diagrams/architecture-blocks.d2`;
+Architectural decisions; Glossary; about 150 lines) is in the source below.
 
 ## Guardrails
 
@@ -189,6 +202,38 @@ next step the same way: the next skill (recommended), any alternative, and
      ```
    Create the files if they do not exist yet. Keep them short and current;
    they are what the next refinement reads.
+
+   Then the module's architecture, as below (`docsPath` of the change's
+   module in `specworks context --json`); `specworks close` refuses a change
+   whose module has none, and its dry run (step 3) names it under `missing`:
+**The architecture**: the top level and every module have one architecture,
+`<docsPath>/architecture.md` (`docsPath` of the module in `specworks context --json`),
+with one block diagram,
+`<docsPath>/diagrams/architecture-blocks.d2`,
+rendered with `specworks diagrams --dir "<docsPath>"`. It is the picture of the
+whole module that people and the phases read first; the list of capabilities,
+with their paths, stays in `specworks context`. Its sections:
+```markdown
+# Architecture: <project or module>
+
+## Overview
+<what the system is for and how it is put together, in a few lines>
+
+## Capabilities and how they interact
+<one line per capability: what it uses from or gives to the others; each
+module is one block, linking to its own `docs/architecture.md`>
+<the block diagram `diagrams/architecture-blocks.d2`, embedded>
+
+## Architectural decisions
+<each decision that spans capabilities: what, why, and the change that made it `(<change>)`>
+
+## Glossary
+<each term with one meaning, under one name>
+```
+Keep it to about 150 lines: merge or drop entries rather than grow it.
+At every close, check it against the change.
+Update it when the change adds or removes a capability, changes what flows between capabilities, adds a decision that spans capabilities, or adds a term; otherwise leave it as it is.
+When it is missing, write it now, before `specworks close`.
 
 5. **Merge and archive**
 

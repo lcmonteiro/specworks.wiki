@@ -15,6 +15,7 @@
 | stubs; code (`@req`) | `/specworks-design`; `/specworks-code` |
 | living `spec.md`, `requirements.md` | `specworks close` only, never by hand |
 | living `design.md` (with its block diagram), `diagrams/` | `/specworks-close` |
+| `docs/architecture.md`, `docs/diagrams/` (the project's or module's) | `/specworks-adopt`, `/specworks-start` (the first one), `/specworks-close` (kept current) |
 | `changes/archive/<date>-<name>/` | `specworks close`, `specworks abandon` |
 | `.claude/skills/`, `.github/skills/` (the fewest folders the chosen tools need) | `specworks init`, `skills`, `update` |
 | the commits of each phase | `specworks commit` (the skills call it; it never pushes) |

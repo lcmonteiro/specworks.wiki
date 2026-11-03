@@ -237,7 +237,7 @@ artifacts:
         `specworks check` warns when criteria have no `[test]` task or
         requirements no `[code]` task.
       - A [code] task is verified by lint, typecheck or observable behaviour, never by the test half's tests or the suite:
-        the suite runs in `gate implement` after the merge. `specworks check` warns when a
+        the suite runs in review after the merge. `specworks check` warns when a
         `[code]` task names a `[test]` task or `specworks run test`.
       - REMOVED requirements get a task that deletes their code and tests.
       - Resolve design.md Open Questions that would change the tasks before
@@ -289,8 +289,10 @@ artifacts:
       (only with the user's agreement). A finding sent back to an earlier
       step stays open (`- [ ]`) with `back to <step>: <the agreed proposal>`
       until the change returns to review and it is done; a step is specify,
-      design, implement (both halves), test or code (one half). The step
-      that carries out the proposal adds `done in <step>: <what changed>`
+      design, implement (both halves), test or code (one half), and
+      `back to design only: <the agreed proposal>` sends it to design and
+      then straight to review, when the design fix needs no test or code
+      change. The step that carries out the proposal adds `done in <step>: <what changed>`
       under it (the box stays open until review confirms). `specworks cycle`
       reads these to pick the steps of the next build cycle: the step a
       finding needs, or the one after its `done in`.
@@ -538,7 +540,7 @@ reading the diff. `- [ ] R<n>` while open, `- [x] R<n>` once resolved. Write
 "None." when there are no findings. -->
 
 - [ ] R1 **<!-- spec-gap | code-gap | design-gap | test-gap | tag | quality -->** <!-- what drifts, with REQ/AC IDs --> (`<!-- file:line -->`)
-  - **Decision**: <!-- code fixed | spec updated (ADDED/MODIFIED REQ-...) | design updated (interface/decision) | back to specify/design/implement/test/code: proposal (stays open) | accepted: reason -->
+  - **Decision**: <!-- code fixed | spec updated (ADDED/MODIFIED REQ-...) | design updated (interface/decision) | back to specify/design/implement/test/code: proposal (stays open) | back to design only: proposal (design, then review; stays open) | accepted: reason -->
 
 ## Changed files without tags
 

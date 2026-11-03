@@ -1,7 +1,7 @@
 # /specworks-start
 
 :Phase: none (set-up)
-:Writes: the configs, a `.gitkeep` in each capability's code folder; through `specworks skills`, the agent skills
+:Writes: the configs, a `.gitkeep` in each capability's code folder, the first `docs/architecture.md`; through `specworks skills`, the agent skills
 :Next: `/specworks-refine <first change>` (recommended), or stop
 :Example: [Getting started](Getting-Started)
 
@@ -32,7 +32,7 @@ no manifest, sources or tests; the first change sets up the stack.
 | 2 | Understand the project | — | what it is and for whom, its stack, and the AI tools it uses (numbered options, e.g. `claude,copilot` recommended), one question at a time |
 | 3 | Recommend the tooling | — | per language, numbered options with one recommended: uv for Python, CMake for C++, pnpm or npm for TypeScript, the stack's common tool otherwise. The `test` / `lint` / `build` commands follow |
 | 4 | Propose the structure | — | a simple project (one top level, capabilities under one source folder) or several modules, shown as a plain-ASCII tree with every module, capability (name, code folder, description), context and commands. "Create this structure? (yes/no)"; **nothing is written before a yes** |
-| 5 | Create it | `specworks skills --tools <list>`; `specworks module add <path>`; `specworks capability add <name> --path <folder> [--module <m>] --create --description "..."`; `specworks config set context --file -`; `specworks config set commands.<key> "<command>"` | the AI tools saved as `tools:` and the skills installed; each module and capability registered, with its code folder and an empty `.gitkeep`; the context and commands written through the CLI |
+| 5 | Create it | `specworks skills --tools <list>`; `specworks module add <path>`; `specworks capability add <name> --path <folder> [--module <m>] --create --description "..."`; `specworks config set context --file -`; `specworks config set commands.<key> "<command>"`; `specworks diagrams --dir docs` | the first `docs/architecture.md` of the top level (and of each module), from the approved tree; the AI tools saved as `tools:` and the skills installed; each module and capability registered, with its code folder and an empty `.gitkeep`; the context and commands written through the CLI |
 | 6 | Report and hand over | `specworks context` | the tree as created and the commands written; says `commands.test` fails until the first change sets up the stack, and that nothing is committed. Offers `1. /specworks-refine <first change> (recommended)` or `2. Stop here` |
 
 ## Guardrails
@@ -225,6 +225,38 @@ next step the same way: the next skill (recommended), any alternative, and
    Keep the context to a few lines (what the project is, its stack, the
    conventions a change must follow): it is read before every phase.
 
+   Then write the first architecture of the top level (and of each module)
+   from the approved tree: the capabilities and how they are meant to
+   interact. The first changes' closes keep it current.
+**The architecture**: the top level and every module have one architecture,
+`<docsPath>/architecture.md` (`docsPath` of the module in `specworks context --json`),
+with one block diagram,
+`<docsPath>/diagrams/architecture-blocks.d2`,
+rendered with `specworks diagrams --dir "<docsPath>"`. It is the picture of the
+whole module that people and the phases read first; the list of capabilities,
+with their paths, stays in `specworks context`. Its sections:
+```markdown
+# Architecture: <project or module>
+
+## Overview
+<what the system is for and how it is put together, in a few lines>
+
+## Capabilities and how they interact
+<one line per capability: what it uses from or gives to the others; each
+module is one block, linking to its own `docs/architecture.md`>
+<the block diagram `diagrams/architecture-blocks.d2`, embedded>
+
+## Architectural decisions
+<each decision that spans capabilities: what, why, and the change that made it `(<change>)`>
+
+## Glossary
+<each term with one meaning, under one name>
+```
+Keep it to about 150 lines: merge or drop entries rather than grow it.
+At every close, check it against the change.
+Update it when the change adds or removes a capability, changes what flows between capabilities, adds a decision that spans capabilities, or adds a term; otherwise leave it as it is.
+When it is missing, write it now, before `specworks close`.
+
 6. **Report and hand over**
 
    ```bash
@@ -253,10 +285,11 @@ next step the same way: the next skill (recommended), any alternative, and
 - No language files: no manifest, sources or tests, not even a test runner
   config; the first change sets up the stack.
 - Only the `specworks` commands shown here, which exist today: `context`,
-  `skills --tools`, `module add`, `capability add --create` and `config set`; `init` is the user's,
+  `skills --tools`, `module add`, `capability add --create` and `config set`,
+  plus `diagrams --dir` for the architecture's diagram; `init` is the user's,
   before this skill.
-- Writes only the configs, the `.gitkeep` files (through `capability add --create`) and (through
-  `specworks skills`) the agent skills; no commit.
+- Writes only the configs, the `.gitkeep` files (through `capability add --create`), the first
+  architecture (step 5) and (through `specworks skills`) the agent skills; no commit.
 - Never edit the living docs (`<path>/<docs_dir>/`) by hand: a capability's
   first change writes them at close.
 ````

@@ -5,7 +5,10 @@
 Check whether a change has finished a phase: `specify`, `design`, `test`,
 `code`, `implement`, `review` or `validate`. `test` and `code` are the two
 halves of implement; `implement` runs the test gate, then the code gate if it
-passed. Exit 1 if a blocking check fails (warnings never block), or on an
+passed. Neither half runs the tests: the code gate runs `build`, `typecheck`
+and `lint` when configured, and the tests first run in the review gate, only
+for the capabilities the change touched when `commands.test_scoped` is set.
+Exit 1 if a blocking check fails (warnings never block), or on an
 error such as an unknown gate. Every check of every gate:
 [Gate checks](Reference-Gates).
 
@@ -138,7 +141,14 @@ $ specworks run typecheck
 error: no 'typecheck' command configured; add it under commands: in .specworks/config.yml (e.g. typecheck: <command>)
 ```
 
-An unknown key is refused the same way (exit 1): `unknown command 'x'; use one of test, lint, typecheck, build, format`.
+An unknown key is refused the same way (exit 1): `unknown command 'x'; use one of test, test_scoped, lint, typecheck, build, format`.
+`test_scoped` is refused too, because only the review gate knows which test
+folders to fill in:
+
+```console
+$ specworks run test_scoped
+error: 'test_scoped' is run by the review gate, which fills {paths} with the touched capabilities' test folders; run `specworks run test` for the whole suite
+```
 
 **Used by**: [/specworks-adopt](Skills-Adopt) (starting state), [/specworks-design](Skills-Design)
 (stubs build, suite green), [/specworks-test](Skills-Test) (red for the right reason),
@@ -229,14 +239,17 @@ specworks finding close ID TEXT --change REF [--json]
 | Command | What it writes |
 |---|---|
 | `add` | an open finding with the next free ID and its **Proposal**; `TYPE` is `spec-gap`, `design-gap`, `test-gap`, `code-gap`, `tag` or `quality`. `review.md` is created from its template when it is missing |
-| `decide` | the finding's **Decision**, replacing the one it has: `back to <step>: ...` (`specify`, `design`, `implement`, `test` or `code`) or `accepted: ...`, which ticks the finding |
+| `decide` | the finding's **Decision**, replacing the one it has: `back to <step>: ...` (`specify`, `design`, `implement`, `test` or `code`), `back to design only: ...` (design, then review, with no implement half) or `accepted: ...`, which ticks the finding |
 | `done` | `done in <step>: ...` under the finding, when a step carried out its proposal (`--in` is `specify`, `design`, `implement`, `test` or `code`); the finding stays open for review |
 | `close` | ticks the finding and records `confirmed in review: ...`; used by the review that confirms the fix |
 
 Each prints the finding as [`cycle`](#specworks-cycle) reads it afterwards (its
 ID, its type, the step it is routed to and `open` or `done`) and the path of
 `review.md`; with `--json`, the change's fields plus a `finding` object (`id`,
-`type`, `text`, `phase`, `done`).
+`type`, `text`, `phase`, `done`). A `back to ...:` or `done in ...:` routes the
+finding only where it starts a line's text (after an optional bullet and bold
+label such as `**Decision**:`); quoted mid-line, it is plain text
+([Where a form counts](Reference-Findings)).
 
 ```console
 $ specworks finding add spec-gap "Expiry is not described" --proposal "Add REQ-INV-004 for expiry" -c add-invoices
@@ -283,6 +296,10 @@ finding hands over to specify ([Review findings and build cycles](Reference-Find
 ```text
 specworks cycle --change REF [--json]
 ```
+
+A finding decided `back to design only:` needs design and then review: when
+every design finding is design-only, the cycle is `design -> review`, with no
+implement half.
 
 Always exits 0. `test` and `code` are the halves of implement, so a cycle that
 needs both runs them in parallel (`test | code`).
@@ -509,6 +526,15 @@ in: merge the deltas into each living `spec.md` (ADDED appended, MODIFIED
 replaced by ID, REMOVED deleted), regenerate `requirements.md` with a History
 line, mark the change `done` and move it to `changes/archive/<date>-<name>/`.
 Without `--dry-run` it always runs the project's commands for real.
+
+It refuses a change whose module has no `docs/architecture.md` (the module's
+architecture, written by `/specworks-close`, `/specworks-adopt` or
+`/specworks-start`), before validate and without writing anything:
+
+```console
+$ specworks close --change x
+error: x has no docs/architecture.md: write the module's architecture before close (/specworks-close)
+```
 
 ```text
 specworks close --change REF [--dry-run] [--no-run] [--base BRANCH] [--json]

@@ -90,7 +90,14 @@ links
 
 Every living requirement, in every module, that mentions any of the terms, with
 its path and line. The terms are literal and case-insensitive: commands, flags,
-config keys, file names.
+config keys, file names. The spec's markup does not match: the `Requirement:`
+and `Scenario:` keywords of the headings and the bold `GIVEN`, `WHEN`, `THEN`
+and `AND` are left out first, so a term matches only a requirement's ID,
+title and text, or a scenario's ID, title and steps.
+
+A term that matches more than half of the living requirements searched is
+**broad**: it gets a warning naming how many it matched, and its matches are
+still listed.
 
 ```text
 specworks spec find [TERMS]... [--json]
@@ -98,17 +105,22 @@ specworks spec find [TERMS]... [--json]
 
 ```console
 $ specworks spec find branch_per_change
-project  REQ-PROJ-025  Setting a command, the context or the branch setting  src/specworks/core/docs/spec.md:742
-project  REQ-PROJ-026  The branch setting  src/specworks/core/docs/spec.md:820
-cli  REQ-CLI-006  Creating, moving and dropping changes  src/specworks/cli/docs/spec.md:238
-cli  REQ-CLI-013  config set  src/specworks/cli/docs/spec.md:479
-cli  REQ-CLI-015  Staying on the branch  src/specworks/cli/docs/spec.md:565
+project  REQ-PROJ-025  Setting a command, the context or the branch setting  src/specworks/core/docs/spec.md:755
+project  REQ-PROJ-026  The branch setting  src/specworks/core/docs/spec.md:840
+cli  REQ-CLI-006  Creating, moving and dropping changes  src/specworks/cli/docs/spec.md:245
+cli  REQ-CLI-013  config set  src/specworks/cli/docs/spec.md:495
+cli  REQ-CLI-015  Staying on the branch  src/specworks/cli/docs/spec.md:581
+$ specworks spec find when
+...
+warning: 'when' matches 51 of 85 requirements; try a narrower term
 $ specworks spec find nothing-here
 no requirement mentions nothing-here
 ```
 
-With `--json` it prints `{"terms": [...], "matches": [...]}`; each match has
-`capability`, `id`, `title`, `path`, `line` and `text` (the line that matched).
+With `--json` it prints `{"terms": [...], "matches": [...], "broad": [...]}`;
+each match has `capability`, `id`, `title`, `path`, `line` and `text` (the line
+that matched), and each broad term `term`, `matches` and `of`
+(`{"term": "when", "matches": 51, "of": 85}`).
 A term that nothing mentions is not an error (exit 0).
 
 **Used by**: [/specworks-specify](Skills-Specify) (step 2 searches the living

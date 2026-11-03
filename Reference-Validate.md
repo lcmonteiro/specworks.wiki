@@ -19,7 +19,7 @@ the `fix` of every critical failure.
 | Correctness | specs and tasks are valid | ✔ | `/specworks-specify` |
 | Correctness | `specworks check` has no warnings | warn | `/specworks-specify` |
 | Correctness | the specs are the ones agreed when specify passed | warn | `/specworks-specify` |
-| Correctness | the test suite passes | ✔ | `/specworks-code` |
+| Correctness | the test suite passes (the full suite, `commands.test`) | ✔ | `/specworks-code` |
 | Correctness | lint passes (passes as "not configured" when absent) | ✔ | `/specworks-code` |
 | Correctness | typecheck passes (same) | ✔ | `/specworks-code` |
 | Correctness | no tag refers to an unknown ID | ✔ | `/specworks-review` |
@@ -28,9 +28,14 @@ the `fix` of every critical failure.
 | Coherence | the change's commits are compared with its base | warn | `/specworks-review` |
 | Coherence | the tests of each MODIFIED requirement changed with it | warn | `/specworks-test` |
 | Coherence | diagram SVGs are up to date | ✔ | `/specworks-specify` |
+| Coherence | the architecture's diagram SVGs are up to date (only shown when one in the module's `docs/diagrams/` is missing or outdated) | warn | `/specworks-close` |
 | Coherence | the change went through review | warn | `/specworks-review` |
 
 Planning artifacts: a change marked with `skip-specs` needs no `specs/`.
+
+The architecture check names each outdated SVG of the module's
+`docs/diagrams/` and how to render it
+(`specworks diagrams --dir docs`); it never blocks.
 
 Open tasks are reported by kind, each check listing only its own tasks. A
 change written before the `[test]` / `[code]` markers existed has its open

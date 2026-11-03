@@ -32,10 +32,10 @@ flowchart TD
     A -->|startAt from open findings,<br/>or current phase,<br/>or design| B["Cycle n"]
     B --> D[design]
     D --> T["test half<br/>(own git worktree)"]
-    D --> C["code half<br/>(main checkout)"]
-    T --> M["specworks merge<br/>gate implement"]
+    D --> C["code half<br/>(main checkout;<br/>build, typecheck, lint)"]
+    T --> M["specworks merge<br/>gate implement<br/>(no test run)"]
     C --> M
-    M --> R["review<br/>(records open findings,<br/>gate --allow-open)"]
+    M --> R["review<br/>(first test run,<br/>records open findings,<br/>gate --allow-open)"]
     R --> Y["specworks cycle"]
     Y -->|no open findings| Z["trace --write<br/>suggest /specworks-done"]
     Y -->|handOver: /specworks-specify| X
@@ -69,12 +69,20 @@ A finding routed to `implement` belongs to both halves; one marked
 | `test-gap` | `implement` | test half → review |
 | both kinds, or `back to implement:` | `implement` | test and code halves in parallel → review |
 | `design-gap` | `design` | design → both halves → review |
+| `back to design only:` (a fix to `design.md` alone) | `design` | design → review; plus a half when another finding needs it (design → code → review) |
 | `spec-gap` | (none) | stop; `/specworks-specify`, then `/specworks-build` resumes at design |
 
 The earliest step any finding needs wins. A `back to <step>:` in a Decision
 overrides the type; a `done in <step>:` line moves the finding to the step
 after that one (specify → design, design → implement, implement, test or code
-→ review).
+→ review), except that a design-only finding goes from design to review. Both
+forms count only where they start a line's text
+([Where a form counts](Reference-Findings)).
+
+Neither half runs the tests: `gate implement` after the merge checks the
+tasks, the tags and build, typecheck and lint. The tests meet the code first
+in review, which runs only the touched capabilities' test folders when
+`commands.test_scoped` is set.
 
 After the third cycle the skill says how many cycles ran and what keeps
 coming back: repeated findings usually mean the spec or design needs a
@@ -105,7 +113,7 @@ decision, not another cycle.
 ````markdown
 ---
 name: specworks-build
-description: Build a specified change end to end in cycles of design → implement → review, running each phase's own skill, with implement's test and code halves in parallel (the test half in its own git worktree); after each review with findings, ask whether to start a new cycle that runs only the steps the findings need (code findings → code half, review; test findings → test half, review; both, or back to implement → both halves, review; design/API findings → design, both halves, review). Use when a specworks change has been specified and the user wants to build it in one go, or says "build the change", "run the build cycle", "design test code review" or "specworks build".
+description: Build a specified change end to end in cycles of design → implement → review, running each phase's own skill, with implement's test and code halves in parallel (the test half in its own git worktree); after each review with findings, ask whether to start a new cycle that runs only the steps the findings need (code findings → code half, review; test findings → test half, review; both, or back to implement → both halves, review; design/API findings → design, both halves, review; `back to design only:` → design, review). Use when a specworks change has been specified and the user wants to build it in one go, or says "build the change", "run the build cycle", "design test code review" or "specworks build".
 allowed-tools: Bash(specworks:*), Bash(uv run specworks:*), Bash(uvx --from git+https://github.com/lcmonteiro/specworks specworks:*), Bash(git diff:*), Bash(git log:*), Bash(git status:*), Read, Grep, Glob, Write, Edit, Agent
 ---
 
@@ -268,8 +276,8 @@ of <skills folder>/specworks-build/SKILL.md.
    `tasks.md` and regenerates `traceability.md`, and aborts the merge on any
    other conflict (a half worked outside its own files). If it fails, stop
    and report its error. After the merge, run
-   `specworks gate implement --change "<ref>"`; its suite may fail (the
-   tests meet the code in review), every other check must pass.
+   `specworks gate implement --change "<ref>"`: every check must pass; it
+   does not run the suite (the halves' tests meet the code in review).
 
    A question from one half does not stop the other: let it finish, ask the
    question, write the answer to disk and rerun only the half that asked.
@@ -362,9 +370,12 @@ of <skills folder>/specworks-build/SKILL.md.
    (`code-gap`, `tag`, `quality`) → code, review; test findings (`test-gap`)
    → test, review; both kinds, or `back to implement:` → test and code in
    parallel, review; design/API findings → design, test and code in
-   parallel, review. A `back to <step>: ...` in a finding's Decision
-   overrides its type, and a `done in <step>: ...` line moves it on to the
-   next step (design → implement; implement, test or code → review).
+   parallel, review; `back to design only:` → design, review (no half, no
+   worktree; with code or test findings as well, only their halves join). A
+   `back to <step>: ...` in a finding's Decision overrides its type, and a
+   `done in <step>: ...` line moves it on to the next step (design →
+   implement, or review for `back to design only:`; implement, test or code →
+   review).
 
    After the third cycle, say how many cycles have run and what keeps coming
    back before asking again: repeated findings usually mean the spec or the

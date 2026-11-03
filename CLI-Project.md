@@ -176,7 +176,7 @@ lines are `skills:  outdated (1 files)` and
     "lint": "ruff check src tests"
   },
   "modules": [
-    { "name": "(top)", "path": ".", "dir": ".specworks", "changesDir": ".specworks/changes/active", "current": true }
+    { "name": "(top)", "path": ".", "dir": ".specworks", "changesDir": ".specworks/changes/active", "docsPath": "docs", "hasArchitecture": true, "current": true }
   ],
   "missingModules": [],
   "capabilities": [
@@ -186,6 +186,7 @@ lines are `skills:  outdated (1 files)` and
       "path": "src/shortlink",
       "description": "Create short codes for URLs and resolve them",
       "docsPath": "src/shortlink/docs",
+      "testsPath": "tests/links",
       "hasSpec": false,
       "prefix": "LINK",
       "deltaPath": "specs/links/spec.md"
@@ -202,8 +203,8 @@ lines are `skills:  outdated (1 files)` and
 | `module`, `dir`, `changesDir` | the current module, its workflow folder (`.specworks`) and where its in-flight changes live |
 | `context`, `contextChain` | constraints merged top level → current module, and each one's own |
 | `commands` | the project commands (`test`, `lint`, ...), a module's overriding the top level's |
-| `modules`, `missingModules` | every module; modules listed by a parent but not checked out |
-| `capabilities` | every capability of the workspace: code `path`, `docsPath`, `hasSpec`, `prefix`, `deltaPath` |
+| `modules`, `missingModules` | every module, with its docs folder (`docsPath`) and whether it holds `architecture.md` (`hasArchitecture`); modules listed by a parent but not checked out |
+| `capabilities` | every capability of the workspace: code `path`, `docsPath`, `testsPath` (its test folder, whether or not it exists), `hasSpec`, `prefix`, `deltaPath` |
 | `changes` | active changes (all modules with `--all`) |
 | `skills` | the installed skills: `state` is `current`, `outdated` or `none`; `files` lists each one that differs, with the `reason` (`changed`, ...) |
 
@@ -220,7 +221,7 @@ specworks config set KEY [VALUE] [--file PATH|-] [--module NAME] [--json]
 
 | Argument / option | Meaning |
 |---|---|
-| `KEY` | `commands.test`, `commands.lint`, `commands.typecheck`, `commands.build`, `commands.format`, `context` or `branch_per_change` |
+| `KEY` | `commands.test`, `commands.test_scoped`, `commands.lint`, `commands.typecheck`, `commands.build`, `commands.format`, `context` or `branch_per_change` |
 | `VALUE` | the new value; an empty value (`""`) clears the key. `branch_per_change` takes `true` or `false` |
 | `--file PATH` | read the value from a file instead (`-` for standard input), e.g. for a multi-line `context` |
 | `--module NAME` | set it in that module's config instead of the current one |
@@ -246,7 +247,11 @@ $ specworks config set commands.lint "uv run ruff check ." --json
   "module": "(top)"
 }
 $ specworks config set foo bar
-error: unknown config key 'foo'; use one of: context, commands.test, commands.lint, commands.typecheck, commands.build, commands.format, branch_per_change
+error: unknown config key 'foo'; use one of: context, commands.test, commands.test_scoped, commands.lint, commands.typecheck, commands.build, commands.format, branch_per_change
+$ specworks config set commands.test_scoped "uv run pytest"
+error: 'commands.test_scoped' must hold {paths}, where the test folders go (e.g. uv run pytest {paths})
+$ specworks config set commands.test_scoped "uv run pytest {paths}"
+set commands.test_scoped in .specworks/config.yml
 ```
 
 **Used by**: [/specworks-adopt](Skills-Adopt) and [/specworks-start](Skills-Start),

@@ -22,10 +22,10 @@ main checkout.
 |---|---|---|---|
 | 1 | Start implement | `specworks start implement --change <ref>` | runs `gate design` (and `gate specify` too if the change skips design) and moves the change to implement only if they pass; when the test half already started it, re-checks `gate design` only. Exit 1 → `/specworks-design` (or `/specworks-specify` when the specs fail). `commands.test` unset: find it, ask "Use `<command>` as the test command and add it under `commands:`? (yes/no)" |
 | 2 | Load the plan | `specworks task list --pending`; `specworks trace --json` | refinement, delta specs, `design.md`; your tasks, the ones marked `[code]`; where stubs and existing code are tagged. The tests tagged with this change's criteria are not opened |
-| 3 | Each task, in order | code → `specworks run test` → `specworks task done <N.M>` | the task's verification; tick only when it passed. Existing tests must stay green; this change's own `@ac` tests may fail or not exist yet |
-| 4 | Project checks | `specworks run test`, `run lint`, `run typecheck` | what fails in existing tests, lint and typecheck, to fix |
-| 5 | Gate and trace | `specworks gate code`; `specworks trace --write` | checks only this half: specs valid, every `[code]` task done, every requirement has `@req` code, no unknown tag, removed IDs gone, tests pass (a warning while the change has tests of its own: `@ac` tests or changed test files). Open `[test]` tasks and untested criteria do not affect it |
-| 6 | Report and stop | — | tasks done, files changed, where each requirement is implemented, test results, any deviation recorded in design.md, any test changed with your agreement. Ends with `1. /specworks-review <ref> (recommended)`, `2. /specworks-test <ref>` (the test half is not done) or `3. Stop here` |
+| 3 | Each task, in order | code → the task's own check (lint, typecheck or observable behaviour) → `specworks task done <N.M>` | the task's verification; tick only when it passed. It never runs the tests: they meet the code in review |
+| 4 | Project checks | `specworks run build`, `run typecheck`, `run lint` (each when configured) | what fails, to fix |
+| 5 | Gate and trace | `specworks gate code`; `specworks trace --write` | checks only this half: specs valid, every `[code]` task done, every requirement has `@req` code, no unknown tag, removed IDs gone, and build, typecheck and lint pass (each when configured; a warning when none is). It never runs the tests |
+| 6 | Report and stop | — | tasks done, files changed, where each requirement is implemented, any deviation recorded in design.md, any test changed with your agreement. Ends with `1. /specworks-review <ref> (recommended)`, `2. /specworks-test <ref>` (the test half is not done) or `3. Stop here` |
 
 Each task: announce it (`Task 2.1: ...`), read its requirements and criteria,
 write the smallest code that does what each criterion's WHEN/THEN says the way
@@ -80,8 +80,8 @@ the specs and the design, and nothing more. The test half
 (`/specworks-test`) writes this change's tests from the same specs and
 design; you do not read them, so the two are independent readings of the
 spec, and review is where they meet. Every requirement ends up with code
-tagged `@req <REQ-ID>`, every `[code]` task ticked, and the existing tests
-still green.
+tagged `@req <REQ-ID>`, every `[code]` task ticked, and the configured
+build, typecheck and lint clean.
 
 It is the code half of the fourth phase of `refine → specify → design → implement (test | code) → review → validate → close`.
 In `/specworks-build` it runs in the main checkout, in parallel with the
@@ -187,16 +187,10 @@ next step the same way: the next skill (recommended), any alternative, and
    5. For REMOVED requirements, delete their code and its `@req` tags (their
       tests are the test half's).
    6. Run the task's own checks when it is done (the verification it names:
-      lint, typecheck or observable behaviour), then the suite:
-      ```bash
-      specworks run test --change "<ref>"
-      ```
-      Existing tests must stay green (step 4, Run the project's checks, fixes
-      what fails). This change's own `@ac` tests may fail (or not exist
-      yet): do not read them to make them pass; review compares them with
-      the code. In a build the test half may be changing existing tests at
-      the same time; the suite meets them in `gate implement` after the
-      merge.
+      lint, typecheck or observable behaviour). Do not run the test suite:
+      this change's own `@ac` tests may fail (or not exist yet), and the
+      test half may be changing existing tests at the same time; the suite
+      meets the code in review. Do not read those tests to make them pass.
    7. Tick a [code] task when its own checks pass; the suite is not one of them:
       ```bash
       specworks task done <N.M> --change "<ref>"
@@ -215,13 +209,13 @@ next step the same way: the next skill (recommended), any alternative, and
 4. **Run the project's checks**
 
    ```bash
-   specworks run test --change "<ref>"
-   specworks run lint --change "<ref>"        # if configured
+   specworks run build --change "<ref>"       # if configured
    specworks run typecheck --change "<ref>"   # if configured
+   specworks run lint --change "<ref>"        # if configured
    ```
 
-   Fix what fails in the existing tests, lint and typecheck. Never skip,
-   disable or loosen tests to get green.
+   Fix what fails in the build, typecheck and lint. Never skip or loosen a
+   check to get green. The test suite is not run here: it runs in review.
 
 5. **Gate and trace**
 
@@ -233,10 +227,11 @@ next step the same way: the next skill (recommended), any alternative, and
    The code gate checks only this half: the specs are still valid, every
    `[code]` task is ticked, every requirement has `@req` code, no tag points
    to an unknown ID, removed requirements and criteria are gone, and the
-   test suite passes (it runs `commands.test`). Open `[test]` tasks and
-   criteria without tests do not affect it. While the change has `@ac` tests
-   of its own, a failing suite is a warning: those tests meet the code in
-   review. Fix every failing blocking check and re-run.
+   configured build, typecheck and lint commands pass (with none of them
+   configured, it passes with a warning). It does not run the test command:
+   the tests meet the code in review. Open `[test]` tasks and criteria
+   without tests do not affect it. Fix every failing blocking check and
+   re-run.
 
    **Back from review**: when `specworks cycle --change "<ref>" --json`
    lists open findings whose `phase` is `code` or `implement`, you carried out their
@@ -264,7 +259,8 @@ artifact is written), and before the closing question, commit with specworks com
 6. **Report and stop**
 
    Summarize: tasks done, files changed per capability, where each
-   requirement is implemented (from the trace), test results, any decision
+   requirement is implemented (from the trace), the build, typecheck and
+   lint results, any decision
    or deviation recorded in design.md, and any test changed with the user's
    agreement. End with:
    ```

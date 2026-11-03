@@ -50,6 +50,13 @@ R1: type 'style' is not one of spec-gap, design-gap, test-gap, code-gap, tag, qu
 : sends the finding to that step, overriding its type. It stays open.
   `implement` means both halves.
 
+`back to design only: <proposal>`
+: sends the finding to design, for a fix that touches only `design.md` and
+  needs no test or code change. Once design writes `done in design:`, the
+  finding goes to review, not to implement, so the cycle skips both halves.
+  `only` is accepted for design alone: any other `back to <step> only:` is
+  refused.
+
 `done in <specify|design|implement|test|code>: <what changed>`
 : written by `specworks finding done --in <step>`: that step carried out its part; the finding now needs the step **after** it
   (`done in specify` → design, `done in design` → implement, `done in
@@ -68,6 +75,20 @@ code fixed / spec updated / design updated
 : written by `specworks finding close`, when review checks a `done in` and
   ticks the box.
 
+**Where a form counts.** A `back to <step>:`, `back to design only:` or
+`done in <step>:` routes the finding only where it starts a line's text: after
+the line's indentation, an optional bullet and an optional bold label such as
+`**Decision**:` or `**Proposal**:`. The same words later on a line, or on the
+finding's own line (`- [ ] R<n> ...`), are only text, so a finding that quotes
+a form is routed by its type or by the form its Proposal starts with:
+
+```markdown
+- [ ] R2 **test-gap** the walkthrough still says "back to design:" (REQ-FLOW-010)
+  - **Proposal**: back to test: update the walkthrough text
+```
+
+R2 goes to test: the quoted `back to design:` sits mid-line.
+
 ## Where the next cycle starts
 
 `specworks cycle` takes the earliest step any open finding needs, and runs
@@ -80,6 +101,8 @@ implement and run in parallel:
 | test only | test → review |
 | test and code, or `implement` | test \| code → review |
 | design | design → test \| code → review |
+| design only (every design finding is `back to design only:`) | design → review |
+| design only, plus code (or test) findings | design → code (or test) → review |
 | review (a step already did its part with `done in`) | review |
 | specify | none: `handOver: /specworks-specify`; the build stops |
 | none (no open finding) | the build is done: next is `/specworks-validate` |

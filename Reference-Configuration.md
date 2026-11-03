@@ -85,12 +85,13 @@ diagrams:
 |---|---|---|---|
 | `specworks` | `1` | (required) | marks the file as a specworks config, version 1 |
 | `context` | text | empty | what the agent reads before every phase: stack, conventions, constraints. Short guidance, not documentation. A module's context is added after its parents' |
-| `docs_dir` | path | `docs` | folder, inside each capability's code path, holding its living docs |
-| `capabilities` | mapping | `{}` | `name: {path, prefix?, description?}` |
+| `docs_dir` | path | `docs` | folder, inside each capability's code path, holding its living docs; also the project's (or module's) own docs folder, `<root>/<docs_dir>/`, with `architecture.md` |
+| `tests_dir` | path | `tests` | folder, inside the project's (or module's) folder, holding one test folder per capability: `<tests_dir>/<capability>/` |
+| `capabilities` | mapping | `{}` | `name: {path, prefix?, description?, tests?}` |
 | `modules` | mapping | `{}` | `name: folder` of linked sub-projects (`specworks module add`) |
 | `test_globs` | list | `[]` | files scanned for `@ac` tags and treated as tests, relative to the config's folder |
 | `source_globs` | list | `[]` | files scanned for `@req` tags |
-| `commands` | mapping | `{}` | the project's commands: `test`, `lint`, `typecheck`, `build`, `format` |
+| `commands` | mapping | `{}` | the project's commands: `test`, `test_scoped`, `lint`, `typecheck`, `build`, `format` |
 | `diagrams` | mapping | see below | D2 rendering settings (only the top level's are used) |
 | `branch_per_change` | `true` / `false` | `true` | whether `specworks new` creates a branch for each change; top level only |
 | `tools` | list | (absent) | the AI tools the skills are installed for, `claude` and/or `copilot`; top level only, written by `init` and `skills` |
@@ -108,7 +109,13 @@ capabilities:
     path: src/shortlink          # code folder that owns it (required)
     prefix: LINK                 # REQ-LINK-NNN; default: the name in upper case
     description: Create short codes for URLs and resolve them
+    tests: tests/links           # its test folder; default: <tests_dir>/links
 ```
+
+`tests` (and `tests_dir`) must be relative folders inside the project. The
+review gate runs only the test folders of the capabilities a change touches
+(with `commands.test_scoped`); `specworks context` shows each capability's
+`testsPath`, whether or not it exists. Tag scanning still uses `test_globs`.
 
 Inside a module, the default prefix has the module name in front. Two
 capabilities with the same prefix are a config error. Add them with
@@ -122,12 +129,23 @@ commands:
   lint: uv run ruff check .
   typecheck: uv run mypy
   build: uv build
+  test_scoped: uv run pytest {paths}
 ```
 
-Run in the module's folder, by `specworks run <key>` and by the gates (`test`
-by design, code and review; `build` and `typecheck` by design when set; `test`,
-`lint` and `typecheck` by validate). A module's entries override the top
-level's, key by key.
+Run in the module's folder, by `specworks run <key>` and by the gates:
+
+| Command | Run by |
+|---|---|
+| `test` | the design gate (existing tests with the stubs), the review gate when `test_scoped` cannot be used, validate (always the full suite) |
+| `test_scoped` | the review gate only, with `{paths}` replaced by the quoted test folders of the capabilities the change touched |
+| `build`, `typecheck` | the design gate and the code gate, when set; validate (`typecheck`) |
+| `lint` | the code gate when set; validate |
+
+`test_scoped` must hold `{paths}`: without it the config is refused
+(`'commands.test_scoped' must hold {paths}, where the test folders go (e.g. uv
+run pytest {paths})`). `specworks run test_scoped` is refused: only the review
+gate knows the folders. A module's entries override the top level's, key by
+key.
 
 ### `branch_per_change`
 

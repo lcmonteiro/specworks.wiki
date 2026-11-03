@@ -27,7 +27,9 @@ validate.
 | no tag refers to an unknown requirement or criterion | | | ✔ | ✔ | ✔ |
 | `@ac` tags are in test files | | | warn | | |
 | removed requirements and criteria are gone from tests and code | | | warn | ✔ | ✔ |
-| the test suite passes (`commands.test`) | | | | ✔ ² | ✔ ³ |
+| the code builds, typecheck passes, lint passes (`commands.build`, `commands.typecheck`, `commands.lint`, each when configured) | | | | ✔ ² | |
+| the touched capabilities' test folders exist | | | | | warn ⁵ |
+| the tests pass (`commands.test_scoped` for the touched capabilities, else `commands.test`) | | | | | ✔ ³ ⁵ |
 | `review.md` is written | | | | | ✔ |
 | every finding in `review.md` is readable | | | | | ✔ |
 | no open finding in `review.md` | | | | | ✔ ³ |
@@ -48,8 +50,11 @@ code half. Without such tests, or without git (no changed files are known),
 a failing suite blocks. This is what lets a change with no `@ac` tests of its
 own, such as a `skip-specs` change, leave implement.
 
-² Same rule as ¹: a warning while the change has tests of its own, which meet
-the code in review.
+² The code gate never runs the tests: they meet the code in review. With none
+of `build`, `typecheck` and `lint` configured, it shows the warning
+`build, typecheck and lint: no build, typecheck or lint command configured:
+the tests run in review` and passes. So `gate implement`, and `start review`,
+run no test suite.
 
 ³ A warning with `--allow-open` (inside `/specworks-build`): open findings, and
 a failing suite while a finding is open (the findings carry it to the next
@@ -57,6 +62,19 @@ cycle).
 
 ⁴ Only when HEAD is on the base branch and no commit marks where the change
 started.
+
+⁵ The review gate runs only the tests of the capabilities the change touched
+(a delta spec, or a changed file under the capability's code path or test
+folder), with `commands.test_scoped` and its `{paths}` filled with their test
+folders, one run per module. It runs the full suite (`commands.test`) instead
+when `test_scoped` is not configured, when the change touches no capability,
+or when a touched capability's test folder does not exist; the last case is a
+warning naming the folder. Validate always runs the full suite.
+
+```text
+[ok  ] the touched capabilities' tests pass (commands.test_scoped)
+         $ uv run pytest 'tests/workflow'  (in ., exit 0)
+```
 
 The `validate` gate runs the checks of [Validate checks](Reference-Validate).
 
