@@ -43,7 +43,7 @@ the folder.
   `/specworks-close` checks it against every change and updates it when the
   change adds or removes a capability, changes what flows between
   capabilities, or adds a cross-capability decision or a term.
-- refine, specify, design, review and onboard read it first, and go on
+- refine, specify, design, review and pilot read it first, and go on
   without it when there is none.
 - `specworks context` shows each module's `docsPath` and `hasArchitecture`;
   `specworks close` refuses a change whose module has none; validate warns

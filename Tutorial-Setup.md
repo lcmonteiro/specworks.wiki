@@ -26,7 +26,7 @@ skill   .claude/skills/specworks-close/SKILL.md
 skill   .claude/skills/specworks-code/SKILL.md
 skill   .claude/skills/specworks-design/SKILL.md
 skill   .claude/skills/specworks-done/SKILL.md
-skill   .claude/skills/specworks-onboard/SKILL.md
+skill   .claude/skills/specworks-pilot/SKILL.md
 skill   .claude/skills/specworks-refine/SKILL.md
 skill   .claude/skills/specworks-review/SKILL.md
 skill   .claude/skills/specworks-specify/SKILL.md
@@ -39,8 +39,8 @@ The fourteen skills are one per phase (`refine`, `specify`, `design`, `review`,
 `validate`, `close`), `test` and `code` for the two halves of the implement
 phase, `build` (design → implement → review in cycles), `done` (validate →
 close), `adopt` and `baseline` for projects that already have code, `start`
-for a project with no code yet, and `onboard`, a read-only guide to where the
-project stands and what to run next. After
+for a project with no code yet, and `pilot`, which says where the
+project stands, recommends what to run next and runs it once you pick it. After
 `uv tool upgrade specworks`, `specworks update` brings a project's installed
 skills up to the new version; `specworks context` says when they are out of
 date ([`specworks update`](CLI-Project#specworks-update)).

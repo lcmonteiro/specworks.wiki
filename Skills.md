@@ -8,7 +8,7 @@ from each output, and its full source.
 
 | Skill | Phase(s) | Writes | Next |
 |---|---|---|---|
-| [/specworks-onboard](Skills-Onboard) | — (read-only) | nothing | the skill it recommends |
+| [/specworks-pilot](Skills-Pilot) | — (drives the flow) | nothing itself | the skill it recommends, run here once you pick it |
 | [/specworks-start](Skills-Start) | — | the configs, a `.gitkeep` per capability | `/specworks-refine` |
 | [/specworks-adopt](Skills-Adopt) | — | the config | `/specworks-baseline` |
 | [/specworks-baseline](Skills-Baseline) | refine → specify → design → implement → review, for one capability | a `baseline-<capability>` change with `@ac` / `@req` tags on existing tests and code; a `fix-<name>` change per confirmed bug | `/specworks-done baseline-<capability>` |
@@ -44,7 +44,8 @@ Every skill:
 - writes review findings only with
   [`specworks finding`](CLI-Workflow#specworks-finding).
 
-`/specworks-onboard` and `/specworks-start` sit outside the flow: onboard is
-read-only and tells you where the project stands and what to run next; start
+`/specworks-pilot` and `/specworks-start` sit outside the flow: pilot tells you
+where the project stands and what to run next, runs it once you pick it, and
+recommends again (`/specworks-autopilot` is its unattended pair); start
 sets up a project that has no code yet (`/specworks-adopt` is the one for
 existing code).

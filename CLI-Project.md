@@ -72,7 +72,7 @@ skill   .claude/skills/specworks-close/SKILL.md
 skill   .claude/skills/specworks-code/SKILL.md
 skill   .claude/skills/specworks-design/SKILL.md
 skill   .claude/skills/specworks-done/SKILL.md
-skill   .claude/skills/specworks-onboard/SKILL.md
+skill   .claude/skills/specworks-pilot/SKILL.md
 skill   .claude/skills/specworks-refine/SKILL.md
 skill   .claude/skills/specworks-review/SKILL.md
 skill   .claude/skills/specworks-specify/SKILL.md

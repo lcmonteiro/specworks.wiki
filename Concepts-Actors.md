@@ -48,7 +48,7 @@ fewest folders that cover them ([Configuration](Reference-Configuration#tools)).
 
 | Skill | Phase(s) | Goal |
 |---|---|---|
-| [/specworks-onboard](Skills-Onboard) | — | read-only: where the project stands, the next skill, the basic loop, your questions |
+| [/specworks-pilot](Skills-Pilot) | — | where the project stands, the next skill (run here once you pick it, then the next), the basic loop, your questions; writes nothing itself |
 | [/specworks-start](Skills-Start) | — | set up a project with no code yet: tooling, structure, capabilities and their folders |
 | [/specworks-adopt](Skills-Adopt) | — | set specworks up on an existing project; map capabilities |
 | [/specworks-baseline](Skills-Baseline) | refine → specify → design → implement → review | record what one capability already does as a `baseline-<capability>` change, no behaviour change |
@@ -79,7 +79,7 @@ recommended), `phase-subagents` (how `/specworks-build` and `/specworks-done`
 run each phase in a fresh subagent), `committing` (commit the phase with
 `specworks commit`), `back-from-review`, `start-implement`, `architecture`
 (the structure of a project's `docs/architecture.md`, for adopt, start and
-close) and `reading-architecture` (refine, specify, design, review and onboard
+close) and `reading-architecture` (refine, specify, design, review and pilot
 read it first).
 
 **Running the CLI** (every skill):

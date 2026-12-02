@@ -70,10 +70,11 @@ It changes no behaviour. Then, one capability at a time,
 `/specworks-baseline <capability>` records what it already does as its living
 spec ([/specworks-baseline](Skills-Baseline)), and `/specworks-done` closes it.
 
-Not sure which one applies, or what to do next? Run **`/specworks-onboard`**:
+Not sure which one applies, or what to do next? Run **`/specworks-pilot`**:
 it reads the project through the CLI, says where it stands and which skill
-comes next, and answers questions, without changing anything
-([/specworks-onboard](Skills-Onboard)).
+comes next, runs that skill once you pick it, then recommends the next one,
+and answers questions; it writes nothing itself
+([/specworks-pilot](Skills-Pilot)).
 
 **Or do it by hand:** set `commands` and `context` with `specworks config set`
 ([Configuration: `.specworks/config.yml`](Reference-Configuration)), then register each capability:

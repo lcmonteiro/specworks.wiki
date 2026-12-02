@@ -126,7 +126,7 @@ A term that nothing mentions is not an error (exit 0).
 **Used by**: [/specworks-specify](Skills-Specify) (step 2 searches the living
 requirements for what the request touches, and the `Related requirements`
 section of the proposal records each match as `modified` or `left`), and
-[/specworks-onboard](Skills-Onboard).
+[/specworks-pilot](Skills-Pilot).
 
 ## `specworks capability add`
 
