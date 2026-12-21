@@ -25,6 +25,7 @@ main checkout.
 | 3 | Each task, in order | code → the task's own check (lint, typecheck or observable behaviour) → `specworks task done <N.M>` | the task's verification; tick only when it passed. It never runs the tests: they meet the code in review |
 | 4 | Project checks | `specworks run build`, `run typecheck`, `run lint` (each when configured) | what fails, to fix |
 | 5 | Gate and trace | `specworks gate code`; `specworks trace --write` | checks only this half: specs valid, every `[code]` task done, every requirement has `@req` code, no unknown tag, removed IDs gone, and build, typecheck and lint pass (each when configured; a warning when none is). It never runs the tests |
+| 5b | Findings sent back | `specworks finding done <ID> --in code` | in a later cycle, the open `R<n>` and `V<n>` findings routed to this half |
 | 6 | Report and stop | — | tasks done, files changed, where each requirement is implemented, any deviation recorded in design.md, any test changed with your agreement. Ends with `1. /specworks-review <ref> (recommended)`, `2. /specworks-test <ref>` (the test half is not done) or `3. Stop here` |
 
 Each task: announce it (`Task 2.1: ...`), read its requirements and criteria,
@@ -234,27 +235,34 @@ next step the same way: the next skill (recommended), any alternative, and
    re-run.
 
    **Back from review**: when `specworks cycle --change "<ref>" --json`
-   lists open findings whose `phase` is `code` or `implement`, you carried out their
-   agreed proposal (the Decision); once the gate passes, record each one:
+   lists open findings whose `phase` is `code` or `implement` (`R<n>` from review.md,
+   `V<n>` from validation.md), you carried out their agreed proposal (the
+   Decision, else the Proposal); once the gate passes, record each one by its
+   ID:
    ```bash
-   specworks finding done R<n> --in <code, or implement for a finding routed to both halves> --change "<ref>" "<what changed>"
+   specworks finding done <ID> --in <code, or implement for a finding routed to both halves> --change "<ref>" "<what changed>"
    ```
-   It stays open: review checks it and closes it.
+   It stays open: review checks it, and the step that found it closes it
+   (review its `R` findings, validate its `V` findings).
 
 **Committing**: once this phase's gate has passed (a phase with no gate: once its
 artifact is written), and before the closing question, commit with specworks commit --change "<ref>":
 - it stages the change folder and every file that changed since the phase
   started, and nothing else (never `git add -A`); do not stage or commit by
   hand;
-- the subject is `<ref>: <phase>`; when the project has a commit convention (a
-  commit skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project
-  `context`), follow it with `--message "<subject>"` and add its trailers with
+- the subject is `<ref>: <phase>`, and `<ref>: implement (<half>)` in implement
+  (`--half test` or `--half code`, refused in any other phase);
+  a message given with `--message "<text>"` follows it: `<ref>: <phase> - <text>`
+  (one line); when the project has a commit convention (a commit skill,
+  `CLAUDE.md`, `.github/copilot-instructions.md`, the project `context`),
+  follow it with `--message "<text>"` and add its trailers with
   `--trailer "Key: value"` (repeat it, in order);
 - name in the report the files it lists as left out (dirty before the phase
   started, not committed) and as already dirty when the phase started
   (committed whole);
 - `nothing to commit` is not an error: go on;
 - never push: only `/specworks-close` and `/specworks-done` offer that.
+This half commits with `specworks commit --change "<ref>" --half code`.
 
 6. **Report and stop**
 

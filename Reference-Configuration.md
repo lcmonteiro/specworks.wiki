@@ -95,9 +95,13 @@ diagrams:
 | `diagrams` | mapping | see below | D2 rendering settings (only the top level's are used) |
 | `branch_per_change` | `true` / `false` | `true` | whether `specworks new` creates a branch for each change; top level only |
 | `tools` | list | (absent) | the AI tools the skills are installed for, `claude` and/or `copilot`; top level only, written by `init` and `skills` |
+| `models` | mapping | see below | the model each phase runs on; top level only |
+| `telemetry` | mapping | (absent: off) | sending the commands' events to Langfuse; top level only |
+| `harness` | mapping | (absent) | deprecated: its only key, `model`, is replaced by `models.default` |
 
 Most keys can be set with [`specworks config set`](CLI-Project#specworks-config-set)
-(`commands.<key>`, `context`, `branch_per_change`), which keeps the file's
+(`commands.<key>`, `context`, `branch_per_change`, `telemetry.<key>`,
+`models.<key>`), which keeps the file's
 comments; the others are edited by hand or by the command that owns them
 (`capability add`, `module add`, `skills --tools`).
 
@@ -136,7 +140,7 @@ Run in the module's folder, by `specworks run <key>` and by the gates:
 
 | Command | Run by |
 |---|---|
-| `test` | the design gate (existing tests with the stubs), the review gate when `test_scoped` cannot be used, validate (always the full suite) |
+| `test` | the review gate when `test_scoped` cannot be used, validate (always the full suite) |
 | `test_scoped` | the review gate only, with `{paths}` replaced by the quoted test folders of the capabilities the change touched |
 | `build`, `typecheck` | the design gate and the code gate, when set; validate (`typecheck`) |
 | `lint` | the code gate when set; validate |
@@ -174,6 +178,51 @@ into `.claude/skills/` only. `specworks init`, `skills` and `update` write it
 is a top-level key: a module that sets it is refused. See
 [`specworks init`](CLI-Project#specworks-init).
 
+### `models`
+
+```yaml
+models:
+  default: opus
+  test: sonnet
+  code: sonnet
+```
+
+The model each phase runs on; `specworks init` writes the block above. A key is
+`default` or a skill's name without `specworks-` (`refine`, `test`, `code`,
+`review`, ...); any other key, or an empty model, is refused. A phase's model is
+the first of:
+
+1. `models.<phase>`
+2. `models.default`
+3. `SPECWORKS_MODEL_MODEL`
+4. `harness.model` (deprecated, only when there is no `models:` block)
+5. none: the runtime's own (Claude Code's session model, Copilot's default in
+   the harness)
+
+It is used where a phase runs in its own agent: the subagents of
+[build](Skills-Build), [done](Skills-Done) and [autopilot](Skills-Autopilot), and
+the peers of the [harness](CLI-Harness#specworks-harness). `sonnet`, `opus` and
+`haiku` are Claude Code aliases; any other value is a model id used as written,
+and Claude Code subagents then run on the session's model.
+[`specworks model`](CLI-Harness#specworks-model) shows what a phase gets.
+
+### `telemetry`
+
+```yaml
+telemetry:
+  langfuse: true
+  host: https://cloud.langfuse.com   # optional
+```
+
+Off by default. With `langfuse: true`, each command that acts on a change appends
+one event to the change's git-ignored `events.jsonl`: names, IDs, counts,
+durations and results, never code, spec text, reasons or command output.
+[`specworks commit`](CLI-Workflow#specworks-commit) sends them to
+[Langfuse](https://langfuse.com), and
+[`specworks telemetry push`](CLI-Harness#specworks-telemetry-push) what is still
+queued. The keys come only from the environment variables below; the plain
+`LANGFUSE_*` variables are ignored.
+
 ### `test_globs` / `source_globs`
 
 ```yaml
@@ -206,3 +255,8 @@ SVG outdated until `specworks diagrams` renders it again.
 |---|---|
 | `SPECWORKS_D2` | use this `d2` instead of the one from `pyd2` |
 | `SPECWORKS_RUN_CACHE=0` | never reuse a project command's result ([The run cache](Reference-Run-Cache)) |
+| `SPECWORKS_MODEL_MODEL` | the model of a phase that `models:` does not name |
+| `SPECWORKS_MODEL_API_KEY` | the harness's key; without it, a stored Copilot login is used |
+| `SPECWORKS_MODEL_BASE_URL` | the harness's OpenAI-compatible API |
+| `SPECWORKS_LANGFUSE_PUBLIC_KEY`, `SPECWORKS_LANGFUSE_SECRET_KEY` | the Langfuse keys; both are needed to send |
+| `SPECWORKS_LANGFUSE_HOST` | overrides `telemetry.host` |

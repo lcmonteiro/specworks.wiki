@@ -9,7 +9,8 @@ from each output, and its full source.
 | Skill | Phase(s) | Writes | Next |
 |---|---|---|---|
 | [/specworks-pilot](Skills-Pilot) | — (drives the flow) | nothing itself | the skill it recommends, run here once you pick it |
-| [/specworks-start](Skills-Start) | — | the configs, a `.gitkeep` per capability | `/specworks-refine` |
+| [/specworks-autopilot](Skills-Autopilot) | specify → design → implement → review → validate, unattended | what those phases write; `autopilot.md`, its decision log | `/specworks-done` |
+| [/specworks-start](Skills-Start) | — | the configs, empty `src/` and `tests/`, the first architecture | `/specworks-refine` |
 | [/specworks-adopt](Skills-Adopt) | — | the config | `/specworks-baseline` |
 | [/specworks-baseline](Skills-Baseline) | refine → specify → design → implement → review, for one capability | a `baseline-<capability>` change with `@ac` / `@req` tags on existing tests and code; a `fix-<name>` change per confirmed bug | `/specworks-done baseline-<capability>` |
 | [/specworks-refine](Skills-Refine) | refine | `refinement.md` | `/specworks-specify` |
@@ -19,9 +20,11 @@ from each output, and its full source.
 | [/specworks-code](Skills-Code) | implement (code half) | code tagged `@req` | `/specworks-test`, or `/specworks-review` when the test half is done |
 | [/specworks-review](Skills-Review) | review | `review.md`; small agreed fixes | `/specworks-validate` |
 | [/specworks-build](Skills-Build) | design → implement (test \| code) → review | everything those phases write; the halves run in parallel | `/specworks-done` |
-| [/specworks-validate](Skills-Validate) | validate | nothing | `/specworks-close` (PASS) or the phase to go back to (FAIL) |
+| [/specworks-validate](Skills-Validate) | validate | `validation.md` | `/specworks-close` (PASS) or the phase to go back to (FAIL) |
 | [/specworks-close](Skills-Close) | close | living docs; config for new capabilities | push (asked) |
-| [/specworks-done](Skills-Done) | validate → close | what `/specworks-close` writes; nothing on FAIL | push (asked) |
+| [/specworks-done](Skills-Done) | validate → close | what `/specworks-close` writes; only `validation.md` on FAIL | push (asked) |
+| [/specworks-inspect](Skills-Inspect) | — (beside the flow, open or closed change) | `inspection.md`, only when you leave notes | `/specworks-review` (open) or the author's `/specworks-reopen` (closed) |
+| [/specworks-reopen](Skills-Reopen) | — (after close) | moves the change back to `active/`; a finding when it starts at review | the skill of the phase it reopens at |
 
 Every skill:
 
@@ -34,18 +37,18 @@ Every skill:
   and code halves both use `start implement`), which checks the gates before
   it;
 - ends with its gate, a short report, and the next skill to run;
-- commits its own work once its gate passes (every phase but validate) with
+- commits its own work once its gate passes with
   [`specworks commit`](CLI-Workflow#specworks-commit): the change folder and the
   files changed since the phase started, nothing else, with the project's
   commit convention when there is one (a commit skill, `CLAUDE.md`,
-  `.github/copilot-instructions.md`, the `context`: `--message`, `--trailer`),
-  else `<ref>: <phase>`. It never pushes: only close and done offer that, and
-  ask first;
+  `.github/copilot-instructions.md`, the `context`: `--message`, `--trailer`).
+  The subject always starts with `<ref>: <phase>`. It never pushes: only close, done and inspect (on a closed
+  change) offer that, and ask first;
 - writes review findings only with
   [`specworks finding`](CLI-Workflow#specworks-finding).
 
 `/specworks-pilot` and `/specworks-start` sit outside the flow: pilot tells you
 where the project stands and what to run next, runs it once you pick it, and
-recommends again (`/specworks-autopilot` is its unattended pair); start
+recommends again ([`/specworks-autopilot`](Skills-Autopilot) is its unattended pair); start
 sets up a project that has no code yet (`/specworks-adopt` is the one for
 existing code).

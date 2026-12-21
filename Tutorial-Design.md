@@ -12,7 +12,7 @@ implemented". No tests, no behaviour.
 | 3. Propose the API | (a table shown to you; "Create this API as stubs? (yes/no)") | the agreed API |
 | 4. Record it | `## Interfaces` in `design.md` | what the gate and the tests check |
 | 5. Create the stubs | (code) | — |
-| 6. Check and gate | `specworks run build/typecheck/test`; `specworks task done`; `specworks gate design` | must pass |
+| 6. Check and gate | `specworks run build/typecheck`; `specworks task done`; `specworks gate design` | must pass |
 
 ## What happens if you skip a phase
 
@@ -33,8 +33,6 @@ gate design:
 [FAIL] design.md has an Interfaces section (write "None" when the API does not change)
          write the agreed API under ## Interfaces in design.md (specworks instructions design)
 [ok  ] every file named under Interfaces exists
-[ok  ] the existing tests still pass with the stubs (commands.test)
-         $ python -m pytest -q -p no:cacheprovider -o pythonpath=src tests  (in ., exit 0)
 add-short-links: stays in specify; gate design NOT passed
 ```
 
@@ -200,17 +198,15 @@ $ specworks gate design --change add-short-links
 [ok  ] the specs are the ones agreed when specify passed
 [ok  ] design.md has an Interfaces section (write "None" when the API does not change)
 [ok  ] every file named under Interfaces exists
-[ok  ] the existing tests still pass with the stubs (commands.test)
-         $ python -m pytest -q -p no:cacheprovider -o pythonpath=src tests  (in ., exit 0, same code as the run at 2026-10-17 19:56:14)
 gate design: passed
 ```
 
 > [!TIP]
 > **How the output feeds the skill**
 >
-> "The existing tests still pass" proves the stubs broke no import or existing
-> behaviour. `same code as the run at ...` means the gate reused the result of
-> `specworks run test`, because no code changed since ([The run cache](Reference-Run-Cache)).
+> The gate checks that the API is recorded and that its files exist, and builds
+> and typechecks the stubs when those commands are configured. It never runs the
+> tests: they first run against the change in review.
 > `task done` only flips checkboxes; it never rewrites the rest of `tasks.md`.
 
 The skill then ends with the next steps as numbered options, one marked

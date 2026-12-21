@@ -5,7 +5,7 @@
 ```console
 $ uv tool install git+https://github.com/lcmonteiro/specworks
 $ specworks version
-0.1.0
+1.0.0
 ```
 
 The install includes [D2](https://d2lang.com) for diagrams, through the
@@ -26,11 +26,11 @@ agent skills, then a skill sets the project up with you:
 
 | Your repository | Run in your agent | What it does |
 |---|---|---|
-| empty, no code yet (greenfield) | **`/specworks-start`** | asks what the project is, recommends its tooling, proposes its structure (modules, capabilities and their folders) as a tree and, once you approve it, creates it, with the commands, the context and the first `docs/architecture.md` |
+| empty, no code yet (greenfield) | **`/specworks-start`** | asks what the project is, recommends its tooling, proposes its structure (one project or several modules, each with `.specworks/`, `docs/`, `src/` and `tests/`) as a tree and, once you approve it, creates it, with the commands, the context and the first `docs/architecture.md` |
 | already has code (brownfield) | **`/specworks-adopt`** | finds the test and lint commands from the build files and CI, writes a short `context`, maps the code to **capabilities** with you and writes the first `docs/architecture.md`; then `/specworks-baseline` records what each capability already does |
 
 Neither skill writes source code: start creates the configs, the docs and
-empty capability folders, and adopt changes no behaviour. Both run after
+empty `src/` and `tests/` folders (your first change proposes the capabilities), and adopt changes no behaviour. Both run after
 `specworks init`, the step that installs them.
 
 ### 1. Install the config and the skills
@@ -98,10 +98,16 @@ In the agent, one skill per phase. Each one ends by suggesting the next:
 | `/specworks-refine let users shorten URLs` | explores the problem with you, compares options | `refinement.md` |
 | `/specworks-specify` | writes the proposal, requirements (`REQ-…`) and acceptance criteria (`AC-…`), design notes, tasks; asks you to confirm the requirements | `gate specify` passed |
 | `/specworks-build` | design (API as stubs, agreed with you) → implement, its two halves in parallel: test (failing `@ac` tests) and code (`@req` code, tests green) → review (drift between code, spec and design), in cycles | a clean review |
-| `/specworks-validate` | the final read-only PASS/FAIL report | PASS |
+| `/specworks-validate` | the final PASS/FAIL check, recorded in `validation.md` | PASS |
 | `/specworks-close` | merges the requirements into the living spec next to the code, archives the change | phase `done` |
 
 Or `/specworks-done`, which runs `/specworks-validate` and, only on PASS, `/specworks-close`.
+
+Once a change is refined, [`/specworks-autopilot`](Skills-Autopilot) can run
+specify, build and validate unattended; it stops before close with the hard
+decisions for you to check. Two skills sit beside the flow:
+[`/specworks-inspect`](Skills-Inspect) walks you through a change, open or
+closed, and [`/specworks-reopen`](Skills-Reopen) brings a closed one back.
 
 You can also run the build phases one by one: `/specworks-design`,
 `/specworks-test` and `/specworks-code` (the two halves of implement),

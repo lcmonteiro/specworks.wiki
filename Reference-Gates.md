@@ -19,7 +19,6 @@ validate.
 | every file named under Interfaces exists | | ✔ | | | |
 | Interfaces names the file of each interface | | warn | | | |
 | the stubs build (`commands.build`, `commands.typecheck`, when configured) | | ✔ | | | |
-| the existing tests still pass with the stubs (`commands.test`) | | ✔ ¹ | | | |
 | every `[test]` task is done | | | ✔ | | |
 | every `[code]` task is done | | | | ✔ | |
 | every acceptance criterion has a test (`@ac`) | | | ✔ | | ✔ |
@@ -27,14 +26,14 @@ validate.
 | no tag refers to an unknown requirement or criterion | | | ✔ | ✔ | ✔ |
 | `@ac` tags are in test files | | | warn | | |
 | removed requirements and criteria are gone from tests and code | | | warn | ✔ | ✔ |
-| the code builds, typecheck passes, lint passes (`commands.build`, `commands.typecheck`, `commands.lint`, each when configured) | | | | ✔ ² | |
-| the touched capabilities' test folders exist | | | | | warn ⁵ |
-| the tests pass (`commands.test_scoped` for the touched capabilities, else `commands.test`) | | | | | ✔ ³ ⁵ |
+| the code builds, typecheck passes, lint passes (`commands.build`, `commands.typecheck`, `commands.lint`, each when configured) | | | | ✔ ¹ | |
+| the touched capabilities' test folders exist | | | | | warn ⁴ |
+| the tests pass (`commands.test_scoped` for the touched capabilities, else `commands.test`) | | | | | ✔ ² ⁴ |
 | `review.md` is written | | | | | ✔ |
 | every finding in `review.md` is readable | | | | | ✔ |
-| no open finding in `review.md` | | | | | ✔ ³ |
+| no open finding in `review.md` | | | | | ✔ ² |
 | changed files without tags are accounted for in `review.md` | | | | | ✔ |
-| the change's commits are compared with its base | | | | | warn ⁴ |
+| the change's commits are compared with its base | | | | | warn ³ |
 | the tests of each MODIFIED requirement changed with it | | | | | warn |
 
 `test` and `code` are the two halves of the implement phase, so each gate
@@ -42,28 +41,25 @@ checks only its half: the test gate does not need the code, and the code gate
 does not need the tests. `specworks gate implement` runs the test gate, then
 the code gate if it passed, with each check named `test: ...` or `code: ...`.
 
-¹ Only a warning when the change has tests of its own: `@ac` tests tagged with
-its criteria, or test files changed since the change started (committed,
-uncommitted or untracked: the files `specworks review` reports). The warning
-says which applies. Changing an API turns its tests red on purpose until the
-code half. Without such tests, or without git (no changed files are known),
-a failing suite blocks. This is what lets a change with no `@ac` tests of its
-own, such as a `skip-specs` change, leave implement.
+No gate before review runs the tests: the design gate only builds and typechecks
+the stubs. Open findings of `validation.md` and `inspection.md` do not count in
+the review gate; those of `validation.md` block validate, and those of
+`inspection.md` block nothing.
 
-² The code gate never runs the tests: they meet the code in review. With none
+¹ The code gate never runs the tests: they meet the code in review. With none
 of `build`, `typecheck` and `lint` configured, it shows the warning
 `build, typecheck and lint: no build, typecheck or lint command configured:
 the tests run in review` and passes. So `gate implement`, and `start review`,
 run no test suite.
 
-³ A warning with `--allow-open` (inside `/specworks-build`): open findings, and
+² A warning with `--allow-open` (inside `/specworks-build`): open findings, and
 a failing suite while a finding is open (the findings carry it to the next
 cycle).
 
-⁴ Only when HEAD is on the base branch and no commit marks where the change
+³ Only when HEAD is on the base branch and no commit marks where the change
 started.
 
-⁵ The review gate runs only the tests of the capabilities the change touched
+⁴ The review gate runs only the tests of the capabilities the change touched
 (a delta spec, or a changed file under the capability's code path or test
 folder), with `commands.test_scoped` and its `{paths}` filled with their test
 folders, one run per module. It runs the full suite (`commands.test`) instead
@@ -83,7 +79,7 @@ The `validate` gate runs the checks of [Validate checks](Reference-Validate).
 `--no-run` turns every project-command check into a warning:
 
 ```text
-[warn] the existing tests still pass with the stubs (commands.test)
+[warn] the touched capabilities' tests pass (commands.test_scoped)
          not run (--no-run); run `specworks run test`
 ```
 

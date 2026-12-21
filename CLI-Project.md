@@ -10,7 +10,7 @@ specworks version
 
 ```console
 $ specworks version
-0.1.0
+1.0.0
 ```
 
 `version`, `init`, `skills` and `update` print text only: they have no `--json`.
@@ -66,14 +66,17 @@ ready   .specworks/changes/active/
 saved   tools: [claude] in .specworks/config.yml
 tools   Claude Code
 skill   .claude/skills/specworks-adopt/SKILL.md
+skill   .claude/skills/specworks-autopilot/SKILL.md
 skill   .claude/skills/specworks-baseline/SKILL.md
 skill   .claude/skills/specworks-build/SKILL.md
 skill   .claude/skills/specworks-close/SKILL.md
 skill   .claude/skills/specworks-code/SKILL.md
 skill   .claude/skills/specworks-design/SKILL.md
 skill   .claude/skills/specworks-done/SKILL.md
+skill   .claude/skills/specworks-inspect/SKILL.md
 skill   .claude/skills/specworks-pilot/SKILL.md
 skill   .claude/skills/specworks-refine/SKILL.md
+skill   .claude/skills/specworks-reopen/SKILL.md
 skill   .claude/skills/specworks-review/SKILL.md
 skill   .claude/skills/specworks-specify/SKILL.md
 skill   .claude/skills/specworks-start/SKILL.md
@@ -153,6 +156,7 @@ capabilities:
 changes:
   add-qr-codes             design
 skills:  current
+telemetry: off (https://cloud.langfuse.com)
 ```
 
 When an installed skill differs from the one this version ships, the last
@@ -193,7 +197,9 @@ lines are `skills:  outdated (1 files)` and
     }
   ],
   "changes": [],
-  "skills": { "state": "current", "files": [] }
+  "inspected": [],
+  "skills": { "state": "current", "files": [] },
+  "telemetry": { "state": "off", "host": "https://cloud.langfuse.com" }
 }
 ```
 
@@ -206,14 +212,16 @@ lines are `skills:  outdated (1 files)` and
 | `modules`, `missingModules` | every module, with its docs folder (`docsPath`) and whether it holds `architecture.md` (`hasArchitecture`); modules listed by a parent but not checked out |
 | `capabilities` | every capability of the workspace: code `path`, `docsPath`, `testsPath` (its test folder, whether or not it exists), `hasSpec`, `prefix`, `deltaPath` |
 | `changes` | active changes (all modules with `--all`) |
+| `inspected` | closed changes with open [inspection](Skills-Inspect) notes (all modules with `--all`), each with `inspection.author` / `inspection.reviewer`; the text output names the skill each one waits for |
+| `telemetry` | `state` (`on`, `keys missing` or `off`) and `host`; never a key |
 | `skills` | the installed skills: `state` is `current`, `outdated` or `none`; `files` lists each one that differs, with the `reason` (`changed`, ...) |
 
 **Used by**: every skill, first step ([0. Set up the project](Tutorial-Setup)).
 
 ## `specworks config set`
 
-Set a command, the context or the branch setting in a config, keeping its
-comments.
+Set a command, the context, the branch setting, telemetry or a phase's model in
+a config, keeping its comments.
 
 ```text
 specworks config set KEY [VALUE] [--file PATH|-] [--module NAME] [--json]
@@ -221,12 +229,14 @@ specworks config set KEY [VALUE] [--file PATH|-] [--module NAME] [--json]
 
 | Argument / option | Meaning |
 |---|---|
-| `KEY` | `commands.test`, `commands.test_scoped`, `commands.lint`, `commands.typecheck`, `commands.build`, `commands.format`, `context` or `branch_per_change` |
-| `VALUE` | the new value; an empty value (`""`) clears the key. `branch_per_change` takes `true` or `false` |
+| `KEY` | `commands.test`, `commands.test_scoped`, `commands.lint`, `commands.typecheck`, `commands.build`, `commands.format`, `context`, `branch_per_change`, `telemetry.langfuse`, `telemetry.host`, or `models.<default\|phase>` |
+| `VALUE` | the new value; an empty value (`""`) clears the key. `branch_per_change` and `telemetry.langfuse` take `true` or `false` |
 | `--file PATH` | read the value from a file instead (`-` for standard input), e.g. for a multi-line `context` |
 | `--module NAME` | set it in that module's config instead of the current one |
 
-`branch_per_change` is only valid in the top-level config. The file is
+`branch_per_change`, `telemetry.*` and `models.*` always go to the top-level
+config, even from inside a module. `harness.model` is refused: set
+`models.default` instead. The file is
 rewritten in place with its comments kept, reloaded to check it, and restored
 as it was when the result is not valid. An unknown key, a value that is neither
 `true` nor `false` for `branch_per_change`, or no value at all is an error
@@ -246,8 +256,10 @@ $ specworks config set commands.lint "uv run ruff check ." --json
   "config": ".specworks/config.yml",
   "module": "(top)"
 }
-$ specworks config set foo bar
-error: unknown config key 'foo'; use one of: context, commands.test, commands.test_scoped, commands.lint, commands.typecheck, commands.build, commands.format, branch_per_change
+$ specworks config set models.review sonnet
+set models.review in .specworks/config.yml
+$ specworks config set harness.model x
+error: harness.model can no longer be set: set models.default instead (specworks config set models.default <model>)
 $ specworks config set commands.test_scoped "uv run pytest"
 error: 'commands.test_scoped' must hold {paths}, where the test folders go (e.g. uv run pytest {paths})
 $ specworks config set commands.test_scoped "uv run pytest {paths}"

@@ -25,7 +25,7 @@ add-short-links: phase review → validate
 
 ```console
 $ specworks validate --change add-short-links --base main
-Completeness (9/9)
+Completeness (11/11)
   [ok  ] planning artifacts exist (proposal, specs, tasks)
   [ok  ] every [test] task is done (specworks task list --pending)
   [ok  ] every [code] task is done (specworks task list --pending)
@@ -35,6 +35,8 @@ Completeness (9/9)
   [ok  ] review.md is written
   [ok  ] every finding in review.md is readable (- [ ] R<n> ...)
   [ok  ] no open finding in review.md
+  [ok  ] every finding in validation.md is readable (- [ ] V<n> ...)
+  [ok  ] no open finding in validation.md
 Correctness (8/8)
   [ok  ] specs and tasks are valid (specworks check)
   [ok  ] specworks check has no warnings
@@ -88,7 +90,7 @@ With task 2.3 unticked (`specworks task undo 2.3`) and `--no-run`:
 
 ```console
 $ specworks validate --change add-short-links --base main --no-run
-Completeness (8/9)
+Completeness (10/11)
   [ok  ] planning artifacts exist (proposal, specs, tasks)
   [FAIL] every [code] task is done (specworks task list --pending)  -> /specworks-code
            2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass

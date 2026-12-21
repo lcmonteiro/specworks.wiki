@@ -2,7 +2,7 @@
 
 :Phase: refine (the first of refine → specify → design → implement (test | code) → review → validate → close; optional for small changes)
 :Writes: `refinement.md` only
-:Next: `/specworks-specify <ref>` (recommended) or stop
+:Next: `/specworks-specify <ref>` (recommended) , [`/specworks-autopilot <ref>`](Skills-Autopilot), or stop
 :Example: [1. refine](Tutorial-Refine)
 
 Build a shared understanding of the problem and its possible solutions before
@@ -24,23 +24,44 @@ numbered options with exactly one `(recommended)`.
 - **Honest about evidence**: separate what was observed from what is assumed.
 - **Visual when it helps**: plain-ASCII diagrams for flows, states and
   boundaries.
+- **Candid**: when the evidence says the request is not a good idea, says so
+  plainly with that evidence, never as one con among many.
 - **No premature solution**: problem and constraints first, then options, then
   the recommendation.
+
+## Before step 1
+
+Two questions, asked only when they apply; answering "no" goes on:
+
+1. The conversation already holds earlier work: "Compact the conversation
+   first? (yes/no)". On yes, you run `/compact`, then the skill again.
+2. The checked-out branch is not the base branch: "You are on `<branch>`, not
+   `<base>`. Switch to `<base>`? (yes/no)". With uncommitted changes it says
+   so and stays, asking nothing.
 
 ## Steps
 
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
-| 1 | Check the project | `specworks context --json` | `root` (`null` → stop, ask "Run `specworks init` here? (yes/no)"); `context` (constraints, merged top-level first, never copied into the artifact); `capabilities[].docsPath` (living docs to read, in any module); `modules`, `missingModules` (say so if the request touches one); `changes`: if one already covers the request, offers `1. continue <ref> (recommended)` or `2. start a new change` |
+| 1 | Check the project | `specworks context --json` | `root` (`null` → stop, ask "Run `specworks init` here? (yes/no)"); `context` (constraints, merged top-level first, never copied into the artifact); `capabilities[].docsPath` (living docs to read, in any module); `modules`, `missingModules` (say so if the request touches one); `changes`: if one already covers the request, offers `1. continue <ref> (recommended)` or `2. start a new change`; `inspected`: a closed change whose inspection notes wait for someone is offered first (`/specworks-reopen` or `/specworks-inspect`). For a reopened change, the latest reason in `specworks status` is the problem to start from |
 | 2 | Select or create the change | `specworks new "<name>" [--module <m>] --json` | uses the change you named; otherwise confirms "Create `<name>` in `<module>`? (yes/no)" and creates it. `ref`, announced as `Using change: <ref>` |
 | 3 | Explore | (read code, tests, docs; talk) | the problem (paraphrasing or referencing its sources, naming no individuals), the expected **outcomes** (what must be true once the change is done, agreed with you before the options; `None: <why>` when there are none), scope, hard and soft constraints, 2-3 options each compared against the outcomes, your preference (asked as numbered options, the recommended one marked) |
 | 4 | Write `refinement.md` | `specworks instructions refinement --change <ref> --json` | `template`, `instruction`, `outputPath`; `exists` → re-reads it and updates, not overwrites. Asks "Ready to record the refinement? (yes/no)" first: agreeing to an answer during the discussion is not permission to write |
-| 5 | Show the result and stop | `specworks status --change <ref>` | the problem in one line, the outcomes, the options, the recommendation (or "pending"), the open questions that still block the proposal; ends with `1. /specworks-specify <ref> (recommended)` or `2. Stop here` |
+| 5 | Show the result and stop | `specworks status --change <ref>` | the problem in one line, the outcomes, the options, the recommendation (or "pending"), the open questions that still block the proposal; ends with `1. /specworks-specify <ref> (recommended)`, `2. /specworks-autopilot <ref>` or `3. Stop here` |
 
 The change name is kebab-case, derived from the request ("let users reset
 passwords" → `add-password-reset`). The owning module is the one whose
 behaviour changes; for several modules, the top level (or the lowest module
 that contains all of them).
+
+## When the request is not a good idea
+
+As soon as the evidence says so (it duplicates something, breaks a hard
+constraint, costs more than it gives, or fixes the wrong problem), the skill
+stops, says "I don't think this is a good idea: <why>" and asks one question:
+go on anyway, reshape the request, or abandon it (`specworks abandon`, run only
+when you choose it). The Recommendation then reads `Not recommended: <why>`,
+with your decision.
 
 ## Guardrails
 
@@ -103,8 +124,29 @@ next step the same way: the next skill (recommended), any alternative, and
 - **Grounded**: read the real code, tests and the capability docs before asking the user facts you could check yourself.
 - **One focused question at a time**: say briefly why it matters and which decision it unlocks.
 - **Honest about evidence**: separate what you observed from what you assume.
+- **Candid**: when the evidence says the request is not a good idea, say so plainly, with that evidence; never soften it into one con among many.
 - **Visual when it helps**: plain-ASCII diagrams for flows, states and boundaries.
 - **No premature solution**: the problem, its outcomes and the constraints come before the options; the options come before the recommendation.
+
+---
+
+## Before step 1
+
+Two stops, in this order, before step 1. Each can be answered "no", and
+the skill then goes on.
+
+1. **Clear context**: when the conversation already holds earlier work
+   (anything before this request except a summary left by `/compact`),
+   ask "Compact the conversation first? (yes/no)". On yes, tell the user to
+   run `/compact`, then `/specworks-refine` again with the same request, and
+   stop (a skill cannot compact the conversation itself). A new or
+   just-compacted conversation goes straight on, without asking.
+2. **Base branch**: run `git status --short --branch`. When the checked-out
+   branch is not the base branch (`main`, or `master` when the repository
+   has no `main`), ask "You are on <branch>, not <base>. Switch to <base>?
+   (yes/no)". On yes, run `git switch <base>`; on no, stay (a change
+   continued on its own branch, or a deliberately stacked one). When the
+   working tree has changes, say so, stay on the branch and ask nothing.
 
 ---
 
@@ -135,13 +177,19 @@ next step the same way: the next skill (recommended), any alternative, and
      every module). If one already covers this request, offer:
      1. continue `<ref>` (recommended): it already covers this request;
      2. start a new change.
+   - inspected lists a closed change whose inspection notes wait for
+     someone, each with `inspection` (`author` and `reviewer` notes). Before
+     new work, say so and offer the skill its notes wait for:
+     1. `/specworks-reopen <ref>` when it has `author` notes, else
+        `/specworks-inspect <ref>` (recommended): the notes come before new work;
+     2. go on with the new change.
    - Every path in the output is relative to `root`, the workspace root.
 
 Read the module's `<docsPath>/architecture.md` first (`docsPath` of the module in `specworks context`); when there is none yet, go on without it.
 
 2. **Select or create the change**
 
-   - If the user named an existing change, use it.
+   - If the user named an existing change, use it. When the change was reopened, the latest reason in specworks status is the problem to start from.
    - Otherwise derive a kebab-case name from the request
      (`"let users reset passwords"` → `add-password-reset`) and pick the
      module that owns it:
@@ -175,6 +223,19 @@ Read the module's `<docsPath>/architecture.md` first (`docsPath` of the module i
    - which option the user prefers (do not decide for them on product
      questions): ask it as numbered options, the one you recommend marked
 
+   As soon as the evidence says the request itself is not a good idea (it
+   duplicates something that exists, breaks a hard constraint, costs more than
+   it gives, or fixes the wrong problem), stop and say so before going on:
+   "I don't think this is a good idea: <why>", with the evidence. Then ask
+   one question, the answer the evidence supports marked (recommended):
+   ```
+   1. Go on anyway: refine it as asked, and record the objection
+   2. Reshape the request: <the version that avoids the objection>
+   3. Abandon it: specworks abandon --change "<ref>" --reason "<why>"
+   ```
+   Never abandon on your own: run `specworks abandon` only when the user
+   chooses it, then stop.
+
    Stop asking when there is enough clarity to propose; open questions that do
    not block the proposal can stay open.
 
@@ -196,9 +257,12 @@ artifact is written), and before the closing question, commit with specworks com
 - it stages the change folder and every file that changed since the phase
   started, and nothing else (never `git add -A`); do not stage or commit by
   hand;
-- the subject is `<ref>: <phase>`; when the project has a commit convention (a
-  commit skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project
-  `context`), follow it with `--message "<subject>"` and add its trailers with
+- the subject is `<ref>: <phase>`, and `<ref>: implement (<half>)` in implement
+  (`--half test` or `--half code`, refused in any other phase);
+  a message given with `--message "<text>"` follows it: `<ref>: <phase> - <text>`
+  (one line); when the project has a commit convention (a commit skill,
+  `CLAUDE.md`, `.github/copilot-instructions.md`, the project `context`),
+  follow it with `--message "<text>"` and add its trailers with
   `--trailer "Key: value"` (repeat it, in order);
 - name in the report the files it lists as left out (dirty before the phase
   started, not committed) and as already dirty when the phase started
@@ -215,10 +279,13 @@ artifact is written), and before the closing question, commit with specworks com
    Summarize: the problem in one line, the outcomes, the options, the
    recommendation (or "pending"), and the open questions that still block
    the proposal.
+   While an objection stands (the user went on anyway), add before
+   `Stop here`: `Abandon it: specworks abandon --change "<ref>" --reason "<why>"`.
    End with:
    ```
    1. /specworks-specify <ref> (recommended): write the proposal, specs and tasks
-   2. Stop here
+   2. /specworks-autopilot <ref>: specify, build and validate on their own, stopping before close
+   3. Stop here
    ```
 
 ---
@@ -229,7 +296,7 @@ artifact is written), and before the closing question, commit with specworks com
 - Never run `specworks init` unless the user asks for it.
 - Do not invent product intent, priorities or constraints. Ask when only the user can answer.
 - Keep refinement to 1-2 pages. Requirements, acceptance criteria, design and tasks belong to `/specworks-specify`.
-- Use existing capability names from `specworks context` when they fit, qualified with their module (`billing:invoices`); propose new names only for genuinely new behaviour, and say which module should own each one.
+- Use existing capability names from `specworks context` when they fit, qualified with their module (`billing:invoices`); propose new names only for genuinely new behaviour, and say which module should own each one, its code path and a one-line description.
 ````
 
 </details>

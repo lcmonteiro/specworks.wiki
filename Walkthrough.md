@@ -97,8 +97,6 @@ $ specworks gate design --change add-slugify
 [ok  ] the specs are the ones agreed when specify passed
 [ok  ] design.md has an Interfaces section (write "None" when the API does not change)
 [ok  ] every file named under Interfaces exists
-[ok  ] the existing tests still pass with the stubs (commands.test)
-         $ uv run pytest -q  (in ., exit 0)
 gate design: passed
 ```
 
@@ -196,11 +194,11 @@ agreement the finding is accepted, and `review.md` records it:
 
 ## validate: ready to close?
 
-A read-only report; every failure would name the phase that fixes it:
+A PASS/FAIL report; every failure would name the phase that fixes it:
 
 ```
 $ specworks validate --change add-slugify --base main
-Completeness (7/7)
+Completeness (11/11)
   ...
 Correctness (8/8)
   ...

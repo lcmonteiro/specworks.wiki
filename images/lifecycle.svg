@@ -125,7 +125,6 @@
 <text class="act" x="599" y="242" text-anchor="start">with you, recorded</text>
 <text class="act" x="599" y="264" text-anchor="start">in design.md</text>
 <text class="act" x="599" y="286" text-anchor="start">stubs that build</text>
-<text class="act" x="599" y="308" text-anchor="start">old tests stay green</text>
 <line class="sep" x1="596" y1="322" x2="748" y2="322"/>
 <text class="writes-cap" x="598" y="342" text-anchor="start" style="fill: var(--build-ink)">WRITES</text>
 <text class="file" x="598" y="362" text-anchor="start">design.md: Interfaces</text>
@@ -174,14 +173,14 @@
 <text class="name" x="1398.0" y="166" text-anchor="middle">validate</text>
 <text class="mono" x="1398.0" y="184" text-anchor="middle">/specworks-validate</text>
 <line class="sep" x1="1324" y1="196" x2="1472" y2="196"/>
-<text class="act" x="1325" y="220" text-anchor="start">read-only check</text>
+<text class="act" x="1325" y="220" text-anchor="start">final check</text>
 <text class="act" x="1325" y="242" text-anchor="start">PASS / FAIL report</text>
 <text class="act" x="1325" y="264" text-anchor="start">each failure names</text>
 <text class="act" x="1325" y="286" text-anchor="start">the phase to fix it</text>
-<text class="act" x="1325" y="308" text-anchor="start">changes nothing</text>
+<text class="act" x="1325" y="308" text-anchor="start">fixes nothing</text>
 <line class="sep" x1="1322" y1="322" x2="1474" y2="322"/>
 <text class="writes-cap" x="1324" y="342" text-anchor="start" style="fill: var(--finish-ink)">WRITES</text>
-<text class="file" x="1324" y="362" text-anchor="start">nothing (read-only)</text>
+<text class="file" x="1324" y="362" text-anchor="start">validation.md</text>
 <rect class="card" x="1530" y="140" width="172" height="330" rx="10" style="stroke: var(--finish-ink)"/>
 <text class="name" x="1616.0" y="166" text-anchor="middle">close</text>
 <text class="mono" x="1616.0" y="184" text-anchor="middle">/specworks-close</text>
@@ -268,7 +267,7 @@
 <circle class="badge-fwd" cx="62" cy="776.5" r="11"/>
 <text class="badge-text" x="62" y="781.0" text-anchor="middle">4</text>
 <text class="mono" x="92" y="781" text-anchor="start">specworks start implement</text>
-<text class="row" x="390" y="781" text-anchor="start">gate design: Interfaces written, the files exist, build and typecheck pass, old tests green</text>
+<text class="row" x="390" y="781" text-anchor="start">gate design: Interfaces written, the files exist, build and typecheck pass</text>
 <text class="row" x="1060" y="781" text-anchor="start">“Create this API as stubs? (yes/no)”</text>
 <circle class="badge-fwd" cx="62" cy="803.5" r="11"/>
 <text class="badge-text" x="62" y="808.0" text-anchor="middle">5</text>
@@ -325,5 +324,5 @@
 <text class="mono" x="92" y="1135" text-anchor="start">specworks abandon --reason</text>
 <text class="row" x="390" y="1135" text-anchor="start">any phase before done; nothing is merged, the name stays taken</text>
 <text class="row" x="1060" y="1135" text-anchor="start">you run it yourself</text>
-<text class="label" x="40" y="1174" text-anchor="start">Every phase also records its start in .change.yaml (the phase, and the files already dirty) and is committed with specworks commit once its gate passes; validate writes nothing.</text>
+<text class="label" x="40" y="1174" text-anchor="start">Every phase also records its start in .change.yaml (the phase, and the files already dirty) and is committed with specworks commit once its gate passes; validate writes only validation.md.</text>
 </svg>

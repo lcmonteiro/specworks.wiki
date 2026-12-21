@@ -27,8 +27,6 @@ gate design:
 [ok  ] the specs are the ones agreed when specify passed
 [ok  ] design.md has an Interfaces section (write "None" when the API does not change)
 [ok  ] every file named under Interfaces exists
-[ok  ] the existing tests still pass with the stubs (commands.test)
-         $ python -m pytest -q -p no:cacheprovider -o pythonpath=src tests  (in ., exit 0, same code as the run at 2026-10-17 19:56:14)
 add-short-links: phase design → implement
 ```
 

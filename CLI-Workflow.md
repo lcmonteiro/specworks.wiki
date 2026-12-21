@@ -52,8 +52,6 @@ $ specworks gate design --change add-short-links
 [ok  ] the specs are the ones agreed when specify passed
 [ok  ] design.md has an Interfaces section (write "None" when the API does not change)
 [ok  ] every file named under Interfaces exists
-[ok  ] the existing tests still pass with the stubs (commands.test)
-         $ python -m pytest -q -p no:cacheprovider -o pythonpath=src tests  (in ., exit 0, same code as the run at 2026-10-17 19:56:14)
 gate design: passed
 ```
 
@@ -224,13 +222,14 @@ skill reads the code and decides with you.
 
 ## `specworks finding`
 
-Write the findings of a change's `review.md`, the file `cycle` reads, through
-four commands instead of editing the file. Each takes `--change REF` and
-`--json`; none of them reads or changes anything but `review.md`, and a refusal
-is an error (exit 1, `{"error": ...}` under `--json`) that changes no file.
+Write the findings of a change's **check artifacts**, the files `cycle` reads,
+through four commands instead of editing them: `review.md` (`R<n>`),
+`validation.md` (`V<n>`) and `inspection.md` (`I<n>`). Each takes `--change REF`
+and `--json`, and changes only that file; a refusal is an error (exit 1, `{"error": ...}` under `--json`) that changes no file.
 
 ```text
-specworks finding add TYPE TEXT --proposal TEXT --change REF [--json]
+specworks finding add TYPE TEXT --proposal TEXT [--artifact review|validation|inspection]
+                      [--suggestion FILE|- [--lang LANG]] --change REF [--json]
 specworks finding decide ID DECISION --change REF [--json]
 specworks finding done ID TEXT --in STEP --change REF [--json]
 specworks finding close ID TEXT --change REF [--json]
@@ -238,14 +237,17 @@ specworks finding close ID TEXT --change REF [--json]
 
 | Command | What it writes |
 |---|---|
-| `add` | an open finding with the next free ID and its **Proposal**; `TYPE` is `spec-gap`, `design-gap`, `test-gap`, `code-gap`, `tag` or `quality`. `review.md` is created from its template when it is missing |
+| `add` | an open finding with the next free ID and its **Proposal**; `TYPE` is `spec-gap`, `design-gap`, `test-gap`, `code-gap`, `tag`, `quality` or `question` (a doubt for review to answer). `--artifact` picks the file (`review` by default), created from its template when it is missing. `--suggestion` puts a file's text (`-` for standard input) under the finding as a **Suggestion**, in a code fence marked `--lang`; it routes nothing |
 | `decide` | the finding's **Decision**, replacing the one it has: `back to <step>: ...` (`specify`, `design`, `implement`, `test` or `code`), `back to design only: ...` (design, then review, with no implement half) or `accepted: ...`, which ticks the finding |
-| `done` | `done in <step>: ...` under the finding, when a step carried out its proposal (`--in` is `specify`, `design`, `implement`, `test` or `code`); the finding stays open for review |
-| `close` | ticks the finding and records `confirmed in review: ...`; used by the review that confirms the fix |
+| `done` | `done in <step>: ...` under the finding, when a step carried out its proposal (`--in` is `specify`, `design`, `implement`, `test`, `code` or `review`); the finding stays open. After `done in review:`, a `V` or `I` finding waits for validate or inspect to confirm it |
+| `close` | ticks the finding and records `confirmed in <review\|validate\|inspect>: ...`; used by the step that found it |
+
+`decide`, `done` and `close` find the file from the ID's letter. On a closed
+change, only `inspection.md` takes findings.
 
 Each prints the finding as [`cycle`](#specworks-cycle) reads it afterwards (its
 ID, its type, the step it is routed to and `open` or `done`) and the path of
-`review.md`; with `--json`, the change's fields plus a `finding` object (`id`,
+the file; with `--json`, the change's fields plus a `finding` object (`id`,
 `type`, `text`, `phase`, `done`). A `back to ...:` or `done in ...:` routes the
 finding only where it starts a line's text (after an optional bullet and bold
 label such as `**Decision**:`); quoted mid-line, it is plain text
@@ -267,7 +269,7 @@ R1 spec-gap -> design (done)
 $ specworks finding close R9 "x" -c add-invoices
 error: no finding R9 in .specworks/changes/active/add-invoices/review.md
 $ specworks finding add nonsense "x" --proposal p -c add-invoices
-error: unknown finding type 'nonsense'; one of spec-gap, design-gap, test-gap, code-gap, tag, quality
+error: unknown finding type 'nonsense'; one of spec-gap, design-gap, test-gap, code-gap, tag, quality, question
 ```
 
 After these, `review.md` holds:
@@ -289,8 +291,8 @@ when they work through a finding. See
 
 ## `specworks cycle`
 
-After a review: the open findings in `review.md`, the phase each one needs,
-and where the next cycle (design, the test and code halves, review) starts, or that a spec
+After a review or a validate: the open findings of every check artifact, the
+phase each one needs, the change's `next` state, and where the next cycle (design, the test and code halves, review) starts, or that a spec
 finding hands over to specify ([Review findings and build cycles](Reference-Findings)).
 
 ```text
@@ -310,6 +312,7 @@ needs both runs them in parallel (`test | code`).
 $ specworks cycle --change add-short-links
 R1 test-gap -> test
 next cycle: test -> review
+next: implement
 ```
 
 **Hand over**
@@ -320,6 +323,7 @@ R1 code-gap -> code
 R2 design-gap -> design
 R3 spec-gap -> specify
 a spec finding: stop the build and run /specworks-specify add-short-links
+next: specify
 ```
 
 **Done**
@@ -353,13 +357,17 @@ not reviewed yet: no review.md (run /specworks-review)
   ],
   "startAt": "implement",
   "phases": ["test", "review"],
-  "handOver": null
+  "handOver": null,
+  "next": "implement"
 }
 ```
 
 `startAt` is the phase to start (`implement` for either half or both, `design`,
 `review`, or `specify` for a hand over); `phases` are the steps the cycle runs;
-`handOver` is `/specworks-specify` for a spec finding, else `null`. An open
+`handOver` is `/specworks-specify` for a spec finding, else `null`; `next` is the
+phase the change goes to: `startAt`, or, with no cycle to run, the phase after
+the current one (`validate` while a finding waits for it). A finding waiting for
+validate or inspect starts no cycle. An open
 finding also has `doneIn` once a step carried out its proposal.
 
 **Used by**: [/specworks-build](Skills-Build) (where the next cycle starts),
@@ -372,8 +380,8 @@ Merge a branch for a change into the current checkout. In
 where both halves have ticked tasks and rewritten the trace. Git merges the
 branch; then:
 
-- No conflict: the merge is committed as git makes it (message
-  `Merge branch '<branch>'`).
+- No conflict: the merge is committed with the subject
+  `<ref>: <phase> (merge <branch>)`.
 - The only conflicts are the change's `tasks.md` and `traceability.md`:
   `tasks.md` keeps every tick (a task is done when either side ticked it),
   `traceability.md` is regenerated, and the merge is committed.
@@ -435,20 +443,34 @@ implement).
 
 ## `specworks validate`
 
-The final read-only check before close, in three groups (completeness,
-correctness, coherence). Runs the project's test, lint and typecheck commands.
+The final check before close, in three groups (completeness, correctness,
+coherence). It is read-only unless `--write` is given. Runs the project's test, lint and typecheck commands.
 Exit 1 on FAIL (a critical check failed; warnings alone still PASS). Every
 check: [Validate checks](Reference-Validate).
 
 ```text
-specworks validate --change REF [--base BRANCH] [--no-run] [--fresh] [--json]
+specworks validate --change REF [--write] [--base BRANCH] [--no-run] [--fresh] [--json]
+```
+
+`--write` keeps the change's `validation.md` in step with the checks and prints
+its path (`path` in the JSON): one open `V<n>` finding per failed blocking check,
+routed to the phase that fixes it; the ones it wrote before are ticked once their
+check passes; the verdict and the warnings go in its Summary. It still exits 1 on
+FAIL. An open `V<n>` finding fails validate. Findings you add yourself with
+`finding add --artifact validation` are left alone.
+
+```markdown
+- [x] V1 **code-gap** every [code] task is done (specworks task list --pending); 1.1 [code] Rename x; verify lint
+  - **Check**: code_tasks_done
+  - **Proposal**: back to code: make the check pass
+  - confirmed in validate: the check passes
 ```
 
 **PASS**
 
 ```console
 $ specworks validate --change add-short-links --base main
-Completeness (9/9)
+Completeness (11/11)
   [ok  ] planning artifacts exist (proposal, specs, tasks)
   [ok  ] every [test] task is done (specworks task list --pending)
   [ok  ] every [code] task is done (specworks task list --pending)
@@ -458,6 +480,8 @@ Completeness (9/9)
   [ok  ] review.md is written
   [ok  ] every finding in review.md is readable (- [ ] R<n> ...)
   [ok  ] no open finding in review.md
+  [ok  ] every finding in validation.md is readable (- [ ] V<n> ...)
+  [ok  ] no open finding in validation.md
 Correctness (8/8)
   [ok  ] specs and tasks are valid (specworks check)
   [ok  ] specworks check has no warnings
@@ -480,7 +504,7 @@ add-short-links: PASS (0 critical, 0 warnings)
 
 ```console
 $ specworks validate --change add-short-links --base main --no-run
-Completeness (8/9)
+Completeness (10/11)
   [ok  ] planning artifacts exist (proposal, specs, tasks)
   [FAIL] every [code] task is done (specworks task list --pending)  -> /specworks-code
            2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass
@@ -498,7 +522,7 @@ go back to: /specworks-code
   "critical": 1,
   "warnings": 3,
   "groups": {
-    "completeness": { "passed": 8, "total": 9 },
+    "completeness": { "passed": 10, "total": 11 },
     "correctness": { "passed": 5, "total": 8 },
     "coherence": { "passed": 3, "total": 3 }
   },
@@ -616,7 +640,7 @@ Commit a change's phase: its folder and the files changed since the phase
 started. It never pushes.
 
 ```text
-specworks commit --change REF [--message SUBJECT] [--trailer "Key: value"]... [--json]
+specworks commit --change REF [--half test|code] [--message TEXT] [--trailer "Key: value"]... [--json]
 ```
 
 When a change starts a phase, specworks records in its `.change.yaml` the files
@@ -628,8 +652,13 @@ staging anything.
 
 | Option | Meaning |
 |---|---|
-| `--message` | the commit subject; default `<ref>: <phase>` (`add-invoices: refine`) |
+| `--half` | the half of implement being committed, `test` or `code`: required in implement, refused in any other phase |
+| `--message` | one line of text after the subject's prefix: `<ref>: <phase> - <text>` |
 | `--trailer` | a trailer line such as `Co-Authored-By: A <a@x.io>`; repeat for more, kept in order, after a blank line |
+
+Every subject starts with `<ref>: <phase>`, and in implement with
+`<ref>: implement (test)` or `<ref>: implement (code)`, so `git log` shows which
+phase made each commit.
 
 With no active change of that name it commits the newest archived one, after
 [`close`](#specworks-close) has archived it: its archive folder and the removal
@@ -642,24 +671,32 @@ $ specworks commit --change add-invoices
   src/invoices/a.txt
 $ specworks commit --change add-invoices
 nothing to commit for add-invoices: no file changed since the phase started
-$ specworks commit -c add-invoices --message "add-invoices: refine notes" --trailer "Co-Authored-By: A <a@x.io>" --json
+$ specworks commit -c add-invoices --message "notes" --trailer "Co-Authored-By: A <a@x.io>" --json
 {
   "ref": "add-invoices",
   "commit": "e707c48",
-  "subject": "add-invoices: refine notes",
+  "subject": "add-invoices: refine - notes",
   "committed": [
     "src/invoices/a.txt"
   ],
   "leftOut": [],
-  "alreadyDirty": []
+  "alreadyDirty": [],
+  "telemetry": null
 }
+$ specworks commit --change tidy
+error: tidy is in implement: say which half: --half test or --half code
+$ specworks commit --change tidy --half code --message "first pass"
+42aee39 tidy: implement (code) - first pass
+  .specworks/changes/active/tidy/tasks.md
 ```
 
 `commit` is `null` (and `committed` empty) when there was nothing to commit.
 `leftOut` lists the dirty files that were not committed because they are
 unchanged since the phase started; `alreadyDirty` the committed files that were
 already dirty then, excluding the change's own folder. Paths are relative to the
-workspace root.
+workspace root. With [telemetry](CLI-Harness#specworks-telemetry-push) on, commit
+also sends the change's queued events and reports `telemetry` (`sent`, `queued`,
+`reason`); a failure to send never fails the commit.
 
 **Used by**: every skill that commits its phase, through
 `_shared/committing.md`; see [the skills](Skills).

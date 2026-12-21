@@ -32,4 +32,6 @@ condition, decision and question behind every move forward and back
 
 - **[CLI reference](CLI)**: Every `specworks` command: options, exit codes, text and JSON output.
 
+- **[Harness](CLI-Harness)**: The whole flow as a chat in your terminal, one agent per skill, and the model each phase runs on.
+
 - **[Reference](Reference)**: Configuration, every gate and validate check, review findings, the run cache, troubleshooting.

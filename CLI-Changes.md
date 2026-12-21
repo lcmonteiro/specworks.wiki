@@ -74,9 +74,17 @@ add-link-expiry                  2026-10-17  closed
 add-short-links                  2026-10-17  closed
 ```
 
+A closed change with open inspection notes says how many wait for whom:
+
+```console
+$ specworks list --archived
+tidy                             2026-12-21  closed  inspection: 2 for the author
+```
+
 ## `specworks status`
 
-Phase and artifact states (`done`, `ready`, `blocked`, `skipped`) of a change,
+Phase and artifact states (`done`, `ready`, `blocked`, `skipped`, and `open` for
+an `inspection.md` with open notes) of a change,
 active or archived. In `implement` it also shows how many tasks of each half
 (`test`, `code`) are done.
 
@@ -96,6 +104,8 @@ add-short-links (phase: refine)
   [blocked] tasks.md
   [blocked] traceability.md
   [blocked] review.md
+  [blocked] validation.md
+  [blocked] inspection.md
 ```
 
 **JSON (abridged)**
@@ -117,8 +127,11 @@ add-short-links (phase: refine)
     { "id": "design", "phase": "specify", "generates": "design.md", "status": "blocked", "requires": ["proposal"], "optional": true },
     { "id": "tasks", "phase": "specify", "generates": "tasks.md", "status": "ready", "requires": ["specs", "design"], "optional": false },
     { "id": "traceability", "phase": "specify", "generates": "traceability.md", "status": "blocked", "requires": ["tasks"], "optional": false },
-    { "id": "review", "phase": "review", "generates": "review.md", "status": "blocked", "requires": ["tasks"], "optional": false }
-  ]
+    { "id": "review", "phase": "review", "generates": "review.md", "status": "blocked", "requires": ["tasks"], "optional": false },
+    { "id": "validation", "phase": "validate", "generates": "validation.md", "status": "blocked", "requires": ["review"], "optional": true },
+    { "id": "inspection", "phase": "inspect", "generates": "inspection.md", "status": "blocked", "requires": ["tasks"], "optional": true }
+  ],
+  "telemetry": { "traceId": "8f74cd7f619ebb6acb4f289fe28de995", "sessionId": "tidy-store-internals" }
 }
 ```
 
@@ -148,7 +161,20 @@ add-short-links (phase: done), archived at .specworks/changes/archive/2026-10-17
   [ done  ] review.md
 ```
 
-Its JSON has `"archived": true` and the archive `path`.
+Its JSON has `"archived": true` and the archive `path`. A closed change with
+open [inspection](Skills-Inspect) notes ends with whose turn it is, and its JSON
+has `inspection` (`author` and `reviewer`, each a list of `{id, step}`):
+
+```text
+inspection notes for the author: I1, I2 → /specworks-reopen tidy
+```
+
+**Reopened**: the text shows the latest reason, and the JSON every one, in
+`reopened` (`at`, `reason`, `phase`):
+
+```text
+tidy (phase: review), reopened 1x, latest: inspection notes I1, I2
+```
 
 **Used by**: [/specworks-refine](Skills-Refine) and [/specworks-specify](Skills-Specify) (report),
 [/specworks-specify](Skills-Specify) and [/specworks-build](Skills-Build) (which artifacts to re-read).
@@ -211,8 +237,6 @@ gate design:
 [FAIL] design.md has an Interfaces section (write "None" when the API does not change)
          write the agreed API under ## Interfaces in design.md (specworks instructions design)
 [ok  ] every file named under Interfaces exists
-[ok  ] the existing tests still pass with the stubs (commands.test)
-         $ python -m pytest -q -p no:cacheprovider -o pythonpath=src tests  (in ., exit 0)
 add-short-links: stays in specify; gate design NOT passed
 ```
 
@@ -301,3 +325,33 @@ created: '2026-10-17T19:58:47'
 phase: refine
 abandoned: product dropped vanity codes
 ```
+
+## `specworks reopen`
+
+Move a closed change back to the active ones, in `--phase` (`review` by
+default, any phase but `done`), and record why. It changes no branch, makes no
+commit and leaves the living specs as they are: they change again when the
+change closes.
+
+```text
+specworks reopen --change REF --reason TEXT [--phase PHASE] [--json]
+```
+
+```console
+$ specworks reopen --change tidy --reason "inspection notes I1, I2"
+tidy: reopened in phase review, now at .specworks/changes/active/tidy
+$ specworks reopen --change tidy --reason again
+error: change 'tidy' is active, not closed: there is nothing to reopen
+```
+
+```yaml
+# .specworks/changes/active/tidy/.change.yaml
+reopened:
+- at: '2026-12-21T22:54:31'
+  reason: inspection notes I1, I2
+  phase: review
+```
+
+An abandoned change cannot be reopened. When the change closes again, the IDs it
+merged before are its own: `check` accepts them and `close` replaces their blocks
+in place. **Used by**: [/specworks-reopen](Skills-Reopen).

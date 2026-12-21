@@ -49,7 +49,7 @@ fewest folders that cover them ([Configuration](Reference-Configuration#tools)).
 | Skill | Phase(s) | Goal |
 |---|---|---|
 | [/specworks-pilot](Skills-Pilot) | — | where the project stands, the next skill (run here once you pick it, then the next), the basic loop, your questions; writes nothing itself |
-| [/specworks-start](Skills-Start) | — | set up a project with no code yet: tooling, structure, capabilities and their folders |
+| [/specworks-start](Skills-Start) | — | set up a project with no code yet: tooling and structure, no capabilities yet |
 | [/specworks-adopt](Skills-Adopt) | — | set specworks up on an existing project; map capabilities |
 | [/specworks-baseline](Skills-Baseline) | refine → specify → design → implement → review | record what one capability already does as a `baseline-<capability>` change, no behaviour change |
 | [/specworks-refine](Skills-Refine) | refine | understand the problem and its expected outcomes, compare options → `refinement.md` |
@@ -59,9 +59,12 @@ fewest folders that cover them ([Configuration](Reference-Configuration#tools)).
 | [/specworks-code](Skills-Code) | implement (code half) | implement the `[code]` tasks, tag `@req`, build, typecheck and lint green; never reads or runs the tests |
 | [/specworks-review](Skills-Review) | review | find drift between code, spec and design → `review.md` |
 | [/specworks-build](Skills-Build) | design → implement → review | chain them, with the test and code halves in parallel, in cycles, until the review is clean |
-| [/specworks-validate](Skills-Validate) | validate | read-only PASS/FAIL report |
+| [/specworks-validate](Skills-Validate) | validate | PASS/FAIL, recorded in `validation.md` |
 | [/specworks-close](Skills-Close) | close | merge deltas into the living docs, archive the change |
 | [/specworks-done](Skills-Done) | validate → close | chain the two; close only if validate passes |
+| [/specworks-autopilot](Skills-Autopilot) | specify → validate | run a refined change unattended, log every decision, stop before close |
+| [/specworks-inspect](Skills-Inspect) | — | walk you through a change, open or closed; your notes → `inspection.md` |
+| [/specworks-reopen](Skills-Reopen) | — | bring a closed change back at the phase its problem needs |
 
 The skills call the CLI from a terminal, so the agent needs terminal access
 (Claude Code, Copilot agent mode).

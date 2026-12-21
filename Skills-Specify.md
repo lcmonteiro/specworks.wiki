@@ -36,7 +36,9 @@ From the `specs` instruction ([Artifacts: instructions and templates](Reference-
   then edits it. A partial block loses detail at close.
 - REMOVED gives the ID and title, plus **Reason** and **Migration**.
 - Every requirement uses SHALL or MUST, one behaviour each, with at least one
-  `#### Scenario: AC-<prefix>-NNN.<n>` with WHEN/THEN bullets.
+  `#### Scenario: AC-<prefix>-NNN.<n>` with WHEN/THEN bullets. A requirement
+  that takes input, does I/O or holds state has at least one error or limit
+  scenario, or says why not.
 - A new capability starts with `## Purpose` and has only ADDED requirements.
 - A change with no behaviour change gets **no** delta spec:
   `specworks skip-specs --change <ref>`.
@@ -54,6 +56,11 @@ carries out exactly that proposal, then records it under the finding in
 and leaves its box open. `specworks cycle` then starts the next build cycle at
 design ([Review findings and build cycles](Reference-Findings)), instead of
 handing the change back to specify.
+
+## A reopened change
+
+When the change was closed and [reopened](Skills-Reopen) at specify, the
+latest reason in `specworks status` is the problem to start from.
 
 ## Guardrails
 
@@ -160,6 +167,8 @@ Read the module's `<docsPath>/architecture.md` first (`docsPath` of the module i
    a requirement or listed under Out of Scope. If a planning artifact already
    exists, continue from it instead of overwriting it.
 
+   When the change was reopened, the latest reason in specworks status is the problem to start from.
+
    **Back from review**: if the change has a `review.md`, list its open
    findings with `specworks cycle --change "<ref>" --json`. Those with
    `"phase": "specify"` are why the change is back here: carry out the agreed
@@ -220,7 +229,9 @@ Read the module's `<docsPath>/architecture.md` first (`docsPath` of the module i
      IDs from `nextId` upwards, MODIFIED with the whole existing block, REMOVED
      with Reason and Migration. Every requirement uses SHALL/MUST and has
      acceptance criteria `#### Scenario: AC-<prefix>-NNN.<n> <title>` with
-     WHEN/THEN.
+     WHEN/THEN. Every requirement that takes input, does I/O or holds state
+     has at least one error or limit scenario; when it has none, the
+     requirement says why.
 
    Then validate and fix every error before going on:
    ```bash
@@ -303,9 +314,12 @@ artifact is written), and before the closing question, commit with specworks com
 - it stages the change folder and every file that changed since the phase
   started, and nothing else (never `git add -A`); do not stage or commit by
   hand;
-- the subject is `<ref>: <phase>`; when the project has a commit convention (a
-  commit skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project
-  `context`), follow it with `--message "<subject>"` and add its trailers with
+- the subject is `<ref>: <phase>`, and `<ref>: implement (<half>)` in implement
+  (`--half test` or `--half code`, refused in any other phase);
+  a message given with `--message "<text>"` follows it: `<ref>: <phase> - <text>`
+  (one line); when the project has a commit convention (a commit skill,
+  `CLAUDE.md`, `.github/copilot-instructions.md`, the project `context`),
+  follow it with `--message "<text>"` and add its trailers with
   `--trailer "Key: value"` (repeat it, in order);
 - name in the report the files it lists as left out (dirty before the phase
   started, not committed) and as already dirty when the phase started

@@ -24,10 +24,10 @@ tasks and writes no implementation and no new interfaces.
 | 1 | Start implement | in a git worktree: `git worktree list`, `git merge --ff-only <commit>`; `specworks start implement --change <ref>` | in a worktree, first fast-forwards to the main checkout's HEAD (which holds design's stubs); if that is not a fast-forward, stops (`Result: blocked` in a build). Then runs `gate design` (and `gate specify` too if the change skips design) and moves the change to implement only if they pass; when the code half already started it, re-checks `gate design` only. Exit 1 → `/specworks-design` (or `/specworks-specify` when the specs fail). `commands.test` from the context (if empty: find it, ask "Use `<command>` as the test command and add it under `commands:`? (yes/no)") |
 | 2 | Load the plan and conventions | `specworks task list --pending`; `specworks spec show <ref> --json`; `specworks trace --change <ref> --json` | ADDED, MODIFIED and REMOVED criteria; `design.md` Interfaces; your tasks, the ones marked `[test]`; `codePath` (existing tests to imitate); `rows[].tests` of MODIFIED/REMOVED criteria (tests to update or delete) |
 | 3 | Check the API covers every criterion | — | a missing parameter, error type or field → back to `/specworks-design`, never added here |
-| 4 | Write the tests, one criterion at a time | — | GIVEN → arrange, WHEN → act, THEN → assert, through the public API, at the level the criterion needs, deterministic |
+| 4 | Write the tests, one criterion at a time | — | criteria ranked by risk first: a high-risk one (data loss, security, user-visible errors) gets more than one case, a trivial one a single test. GIVEN → arrange, WHEN → act, THEN → assert, through the public API, at the level the criterion needs (one that spans capabilities goes through the higher one, without mocking the lower ones). Each test is isolated, deterministic and meaningful: would it fail if the THEN broke? An invalid input, limit or I/O failure no criterion describes gets no untagged test: it is reported as a missing scenario |
 | 5 | Run them | `specworks run test --change <ref>` | every new test fails; on the stub, not an import/collection error; existing tests still pass. The code half's work is not read or changed to fit a test |
 | 6 | Tick, gate, trace | `specworks task done <N.M>`; `specworks gate test`; `specworks trace --write` | checks only this half: every `[test]` task done, a test for every criterion, no unknown tag; open `[code]` tasks do not affect it |
-| 7 | Report and stop | — | table: criterion, test, why it fails; tests updated or deleted; the suite is red on purpose until the code half is done. Ends with `1. /specworks-code <ref> (recommended)`, `2. /specworks-review <ref>` (the code half is done) or `3. Stop here` |
+| 7 | Report and stop | — | table: criterion, test, why it fails; tests updated or deleted; the missing scenarios, with `/specworks-specify` suggested; the suite is red on purpose until the code half is done. Ends with `1. /specworks-code <ref> (recommended)`, `2. /specworks-review <ref>` (the code half is done) or `3. Stop here` |
 
 ## Tagging and naming
 
@@ -196,10 +196,19 @@ next step the same way: the next skill (recommended), any alternative, and
 
 4. **Write the tests, one acceptance criterion at a time**
 
+   Rank the criteria by risk first: data loss, security, user-visible
+   errors and behaviour many callers rely on are high risk. A high-risk
+   criterion gets more than one case (its limits, invalid inputs and
+   failures); a trivial one gets a single test.
+
    For each ADDED or MODIFIED acceptance criterion:
    - Write at least one test that checks exactly what its WHEN/THEN says,
      through the public interface (black box): GIVEN → arrange, WHEN → act,
      THEN → assert. Cover error scenarios with the real error type or status.
+   - Look for the negative cases: for each criterion, ask which invalid
+     input, limit or I/O failure applies. Test it when the criterion
+     describes it. When it does not, write no untagged test: name it in the
+     report as a missing scenario and suggest `/specworks-specify <ref>`.
    - Put the tag in a comment right above the test, in the language's comment
      syntax, and name the test after the criterion:
      ```python
@@ -214,9 +223,12 @@ next step the same way: the next skill (recommended), any alternative, and
      when it truly checks all of them.
    - Pick the level the criterion needs: unit for logic, integration for
      storage, APIs and wiring, end-to-end only when the criterion is about the
-     whole flow.
-   - Keep tests deterministic: control time, randomness, network and
-     filesystem the way the project already does.
+     whole flow. A criterion that spans capabilities is tested through the
+     public interface of the higher one, without mocking the lower ones.
+   - Keep each test isolated, deterministic and meaningful: no shared
+     state and no dependence on the order tests run in; control time,
+     randomness, network and filesystem the way the project already does.
+     Ask of every test: would it fail if the THEN broke? If not, strengthen it.
    - Wording checks (tests that check text: skill wording, templates,
      instructions): Assert only the pinned phrases of design.md, verbatim
      (its **Pinned wording**); never phrases picked from the proposal.
@@ -261,27 +273,34 @@ next step the same way: the next skill (recommended), any alternative, and
    with a wrong ID) and re-run. Warnings: fix them or explain them.
 
    **Back from review**: when `specworks cycle --change "<ref>" --json`
-   lists open findings whose `phase` is `test`, you carried out their
-   agreed proposal (the Decision); once the gate passes, record each one (a finding routed to `implement` is recorded by the code half, so the two halves never write the same lines):
+   lists open findings whose `phase` is `test` (`R<n>` from review.md,
+   `V<n>` from validation.md), you carried out their agreed proposal (the
+   Decision, else the Proposal); once the gate passes, record each one by its
+   ID (a finding routed to `implement` is recorded by the code half, so the two halves never write the same lines):
    ```bash
-   specworks finding done R<n> --in test --change "<ref>" "<what changed>"
+   specworks finding done <ID> --in test --change "<ref>" "<what changed>"
    ```
-   It stays open: review checks it and closes it.
+   It stays open: review checks it, and the step that found it closes it
+   (review its `R` findings, validate its `V` findings).
 
 **Committing**: once this phase's gate has passed (a phase with no gate: once its
 artifact is written), and before the closing question, commit with specworks commit --change "<ref>":
 - it stages the change folder and every file that changed since the phase
   started, and nothing else (never `git add -A`); do not stage or commit by
   hand;
-- the subject is `<ref>: <phase>`; when the project has a commit convention (a
-  commit skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project
-  `context`), follow it with `--message "<subject>"` and add its trailers with
+- the subject is `<ref>: <phase>`, and `<ref>: implement (<half>)` in implement
+  (`--half test` or `--half code`, refused in any other phase);
+  a message given with `--message "<text>"` follows it: `<ref>: <phase> - <text>`
+  (one line); when the project has a commit convention (a commit skill,
+  `CLAUDE.md`, `.github/copilot-instructions.md`, the project `context`),
+  follow it with `--message "<text>"` and add its trailers with
   `--trailer "Key: value"` (repeat it, in order);
 - name in the report the files it lists as left out (dirty before the phase
   started, not committed) and as already dirty when the phase started
   (committed whole);
 - `nothing to commit` is not an error: go on;
 - never push: only `/specworks-close` and `/specworks-done` offer that.
+This half commits with `specworks commit --change "<ref>" --half test`.
 
 7. **Report and stop**
 
@@ -293,8 +312,9 @@ artifact is written), and before the closing question, commit with specworks com
    AC-AUTH-003.2   tests/test_reset.py::test_ac_auth_003_2_expired   fails: NotImplementedError
    ```
 
-   plus tests updated or deleted for MODIFIED/REMOVED criteria, and anything
-   you had to decide. Mention that the
+   plus tests updated or deleted for MODIFIED/REMOVED criteria, the missing
+   scenarios (negative cases no criterion describes, with
+   `/specworks-specify <ref>` suggested), and anything you had to decide. Mention that the
    test suite is red on purpose until the code half is done. End with:
    ```
    1. /specworks-code <ref> (recommended): the code half, from the specs and design

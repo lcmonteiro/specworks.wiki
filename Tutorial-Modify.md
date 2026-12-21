@@ -180,8 +180,6 @@ $ specworks gate design --change add-link-expiry --no-run
 [FAIL] design.md has an Interfaces section (write "None" when the API does not change)
          write the agreed API under ## Interfaces in design.md (specworks instructions design)
 [ok  ] every file named under Interfaces exists
-[warn] the existing tests still pass with the stubs (commands.test)
-         not run (--no-run); run `specworks run test`
 gate design: NOT passed
 $ specworks start design --change add-link-expiry   # accept the new specs
 add-link-expiry: phase design → design
@@ -226,8 +224,6 @@ NotImplementedError`), so the existing behaviour and its tests keep working:
 $ specworks gate design --change add-link-expiry
 ...
 [ok  ] every file named under Interfaces exists
-[ok  ] the existing tests still pass with the stubs (commands.test)
-         $ python -m pytest -q -p no:cacheprovider -o pythonpath=src tests  (in ., exit 0)
 gate design: passed
 ```
 

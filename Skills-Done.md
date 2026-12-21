@@ -1,7 +1,7 @@
 # /specworks-done
 
 :Phases: validate → close
-:Writes: what `/specworks-close` writes (the living docs in `<capability path>/<docs_dir>/`, the config for new capabilities, the archive); nothing on FAIL
+:Writes: what `/specworks-close` writes (the living docs in `<capability path>/<docs_dir>/`, the config for new capabilities, the archive); `validation.md` (all that a FAIL writes)
 :Next: push the branch and open a PR (asked first); after a `baseline-<capability>`, `/specworks-baseline` for the next capability
 :Example: [8. validate](Tutorial-Validate) and [9. close](Tutorial-Close)
 
@@ -16,7 +16,7 @@ Use it when you say "done", "finish the change" or "validate and close".
 Each phase runs in its own subagent, which follows that phase's skill
 ([/specworks-validate](Skills-Validate), [/specworks-close](Skills-Close)),
 including every point where it asks you: the subagent returns the question and
-the skill asks it. Validate changes nothing; close edits only the living docs
+the skill asks it. Validate writes only `validation.md`; close edits only the living docs
 and, for new capabilities, the config.
 
 ```mermaid
@@ -37,7 +37,7 @@ flowchart TD
 | # | Step | Command | What it reads from the output |
 |---|---|---|---|
 | 1 | Pick the change | `specworks context --json` | says the plan `Done <ref>: validate → close`. Whatever phase the change is in it starts with validate, whose first step decides whether the change can enter validate (a change not yet reviewed fails there) |
-| 2 | Validate | validate subagent, following `specworks-validate` | starts the phase, runs `specworks validate`, reads what the CLI cannot check; returns the report with `Result: done` (PASS) or `Result: blocked` (FAIL). Changes nothing and asks nothing |
+| 2 | Validate | validate subagent, following `specworks-validate` | starts the phase, runs `specworks validate --write`, reads what the CLI cannot check; returns the report with `Result: done` (PASS) or `Result: blocked` (FAIL). Writes only `validation.md` and asks nothing |
 | 3 | Show the verdict and decide | — | the report as validate lays it out. **FAIL**: stops; lists the critical issues grouped by the phase to go back to, offers the earliest as the recommended option (`specworks phase <phase> --change <ref>`, then `/specworks-<phase> <ref>`) with "Stop here" as the other; nothing is closed. **PASS**: lists any warnings (they do not block) and goes on |
 | 4 | Close | first close subagent, following `specworks-close` | stops before step 4 of close and returns a question. "Register `<name>` in `<module>` at `<code path>`? (yes/no)": the skill asks you, runs `specworks capability add <name> --path <code path> [--module <module>] [--prefix <P>] [--description "..."]` itself, and starts the first subagent again. The merge plan, "Merge and archive? (yes/no)": the skill asks you; on yes it starts the **second** close subagent (merge plan approved), which updates the living design, merges and archives; on no it stops, nothing is written and the change stays in close |
 | 5 | Report and stop | — | one summary for both phases (see below), then close's next steps as numbered options: after the push question ("Push `<branch>`? (yes/no)", with the pull request link on yes), for a `baseline-<capability>` change, the next capability to baseline or, when every capability has a living spec, the first waiting bug change; plus "Stop here" |
@@ -165,6 +165,11 @@ their questions, and write the answers to disk.
   Result: question <the closing question as the skill asks it, options included>
   Result: blocked <what failed, and the phase or skill it goes back to>
   ```
+- **The phase's model**: before starting each phase subagent, run
+  `specworks model <phase> --json` and pass its `claude` value as the subagent's `model`
+  (Claude Code: `Agent`'s `model`). When `claude` is null, leave the
+  parameter out: the subagent then runs on the session's model. The prompt
+  stays the fixed text above.
 - **On `Result: done`**: report its line and start the next phase.
 - **On `Result: question`**: ask the user the question as it is. Write the
   answer where the next run of the phase reads it, then start a fresh

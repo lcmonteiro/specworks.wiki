@@ -31,7 +31,10 @@ capabilities, the config: no code, tests or delta specs.
    validate with fresh project commands; refuses a change that does not
    pass, and a living spec that `check` finds broken.
 2. Applies every delta to `spec.md`: ADDED appended, MODIFIED replaced in
-   place by ID, REMOVED deleted, everything else kept.
+   place by ID, REMOVED deleted, everything else kept. For a
+   [reopened](Skills-Reopen) change, an ID it merged at its earlier close is
+   its own: an ADDED block the spec already has is replaced in place, and
+   listed as MODIFIED in the History line.
 3. Regenerates `requirements.md`: the index of requirements and criteria, and
    a History line for this change.
 4. Sets the phase to `done` and moves the change to
@@ -60,6 +63,8 @@ Architectural decisions; Glossary; about 150 lines) is in the source below.
 
 ## Guardrails
 
+- A problem found after close: [/specworks-reopen](Skills-Reopen) brings the
+  change back.
 - Never closes a change that does not pass validate.
 - Never edits `spec.md` or `requirements.md` by hand: `specworks close` writes
   them. Requirements change through a new change.
@@ -252,9 +257,12 @@ artifact is written), and before the closing question, commit with specworks com
 - it stages the change folder and every file that changed since the phase
   started, and nothing else (never `git add -A`); do not stage or commit by
   hand;
-- the subject is `<ref>: <phase>`; when the project has a commit convention (a
-  commit skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project
-  `context`), follow it with `--message "<subject>"` and add its trailers with
+- the subject is `<ref>: <phase>`, and `<ref>: implement (<half>)` in implement
+  (`--half test` or `--half code`, refused in any other phase);
+  a message given with `--message "<text>"` follows it: `<ref>: <phase> - <text>`
+  (one line); when the project has a commit convention (a commit skill,
+  `CLAUDE.md`, `.github/copilot-instructions.md`, the project `context`),
+  follow it with `--message "<text>"` and add its trailers with
   `--trailer "Key: value"` (repeat it, in order);
 - name in the report the files it lists as left out (dirty before the phase
   started, not committed) and as already dirty when the phase started

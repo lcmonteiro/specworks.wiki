@@ -26,7 +26,7 @@ written in full.
 | 3 | Propose the API, decide it with you | — | for each requirement: new and extended functions, classes, endpoints, data shapes, errors, the file each lives in; **BREAKING** marked; extends an existing interface rather than adding a parallel one; no internals. Asks what would change test assertions (error names, return shapes, sync vs async, who validates) as numbered options, then closes with "Create this API as stubs? (yes/no)". Before it stops for the answer, the proposal is on disk under `## Interfaces` with the line `Proposed: waiting for the user's agreement` |
 | 4 | Record it | `specworks instructions design --change <ref>` (when no design.md yet) | one entry per interface under `## Interfaces`, its file in a code span; `None` with one line why when the API does not change |
 | 5 | Create the stubs | — | only once `## Interfaces` reads `Agreed with the user` (or you agreed in the conversation); real signatures and doc comments citing the requirement IDs; bodies only signal "not implemented"; error types and data shapes in full; only the wiring callers need; no `@req` tags |
-| 6 | Check and gate | `specworks run build`, `run typecheck` (when configured), `run test`; `specworks task done <N.M>`; `specworks gate design` | the existing suite must still pass; every failing blocking check to fix; warnings fixed or explained |
+| 6 | Check and gate | `specworks run build`, `run typecheck` (when configured); `specworks task done <N.M>`; `specworks gate design` | the stubs must build; every failing blocking check to fix; warnings fixed or explained |
 | 7 | Report and stop | — | table: interface, file, new or extended, requirements served, plus breaking changes and decisions. Ends with `1. /specworks-test <ref> (recommended)`, `2. /specworks-code <ref>` (the code half does not wait for the tests) or `3. Stop here` |
 
 ## What the design gate checks
@@ -34,10 +34,8 @@ written in full.
 - `design.md` has an Interfaces section (`None` counts).
 - Every file named in a code span there exists.
 - The stubs build and typecheck (when those commands are configured).
-- The existing tests still pass with the stubs. When the change has tests of
-  its own (`@ac` tests, or test files changed since it started), a red suite
-  is only a warning: changing an API turns its tests red on purpose, and the
-  code half makes them green.
+- It never runs the test suite: the tests first run against the change in the
+  review gate.
 - A warning when the specs changed since `specify` passed (re-running
   `specworks start design` accepts them).
 
@@ -216,40 +214,40 @@ Read the module's `<docsPath>/architecture.md` first (`docsPath` of the module i
    on. Do not add `@req` tags: `@req` marks implemented code and is added in
    the code half of implement.
 
-6. **Check the stubs build and break nothing, then gate**
+6. **Check the stubs build, then gate**
 
    ```bash
    specworks run build --change "<ref>"       # when configured
    specworks run typecheck --change "<ref>"   # when configured
-   specworks run test --change "<ref>"
    specworks task done <N.M> [<N.M> ...] --change "<ref>"   # interface tasks you completed
    specworks gate design --change "<ref>"
    ```
 
-   The existing test suite must still pass: there are no new tests yet, so a
-   failure means a stub broke an import, a signature or existing behaviour.
-   In a later build cycle (the change already has `@ac` tests), changing an
-   API turns its tests red on purpose: the gate then reports the suite as a
-   warning, and the code half makes it green again.
    Fix every failing blocking check and re-run. Warnings: fix them or explain
    them.
 
    **Back from review**: when `specworks cycle --change "<ref>" --json`
-   lists open findings whose `phase` is `design`, you carried out their
-   agreed proposal (the Decision); once the gate passes, record each one:
+   lists open findings whose `phase` is `design` (`R<n>` from review.md,
+   `V<n>` from validation.md), you carried out their agreed proposal (the
+   Decision, else the Proposal); once the gate passes, record each one by its
+   ID:
    ```bash
-   specworks finding done R<n> --in design --change "<ref>" "<what changed>"
+   specworks finding done <ID> --in design --change "<ref>" "<what changed>"
    ```
-   It stays open: review checks it and closes it.
+   It stays open: review checks it, and the step that found it closes it
+   (review its `R` findings, validate its `V` findings).
 
 **Committing**: once this phase's gate has passed (a phase with no gate: once its
 artifact is written), and before the closing question, commit with specworks commit --change "<ref>":
 - it stages the change folder and every file that changed since the phase
   started, and nothing else (never `git add -A`); do not stage or commit by
   hand;
-- the subject is `<ref>: <phase>`; when the project has a commit convention (a
-  commit skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project
-  `context`), follow it with `--message "<subject>"` and add its trailers with
+- the subject is `<ref>: <phase>`, and `<ref>: implement (<half>)` in implement
+  (`--half test` or `--half code`, refused in any other phase);
+  a message given with `--message "<text>"` follows it: `<ref>: <phase> - <text>`
+  (one line); when the project has a commit convention (a commit skill,
+  `CLAUDE.md`, `.github/copilot-instructions.md`, the project `context`),
+  follow it with `--message "<text>"` and add its trailers with
   `--trailer "Key: value"` (repeat it, in order);
 - name in the report the files it lists as left out (dirty before the phase
   started, not committed) and as already dirty when the phase started

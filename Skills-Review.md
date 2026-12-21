@@ -20,6 +20,7 @@ first time.
 | 2 | Collect drift candidates | `specworks review --change <ref> --json [--base <branch>]` | spec → code: `reqWithoutCode`, `acWithoutTests`, `removedStillTagged`, `unknownTags`; code → spec: `untracedSource`, `untracedTests` |
 | 3 | Read the diff in both directions | `git diff <base>...HEAD`, `git status` | does tagged code do exactly what each requirement says; is every new behaviour covered; would each test fail if the behaviour broke; tags; Interfaces and Decisions; security, data loss, error handling |
 | 4 | Propose a change per finding, decide with you | `specworks run test`, `specworks check`, `specworks spec show <cap> --json` (for a small fix here) or `specworks phase <specify\|design\|implement>` (to send it back) | each finding classified (`spec-gap`, `code-gap`, `design-gap`, `test-gap`, `tag`, `quality`) and asked as numbered options (code, spec, design/API or accept), one recommended; small obvious ones grouped in one "Apply these fixes? (yes/no)" |
+| 4b | Findings of the other check artifacts | `specworks cycle --json`; `specworks finding done <ID> --in review` | `V<n>` ([validate](Skills-Validate)) and `I<n>` ([inspect](Skills-Inspect)) findings: checks the work done or answers a `question`, marks it, and never ticks it: the step that found it does. Work not done yet becomes a finding of this review |
 | 5 | Write `review.md` | `specworks instructions review --change <ref> --json` | template and rules |
 | 6 | Gate and trace | `specworks gate review [--allow-open]`; `specworks trace --write` | open findings, unknown types, unaccounted files, failing tests (only the touched capabilities' test folders when `commands.test_scoped` is set) |
 | 7 | Report and stop | — | findings by type and decision; what changed; anything sent back (then it stops there instead of suggesting validate). Ends with `1. /specworks-done <ref> (recommended)`, `2. /specworks-validate <ref>` or `3. Stop here` |
@@ -45,7 +46,7 @@ with your explicit agreement.
 ## Inside `/specworks-build`
 
 No fixes are applied here. Every finding that needs work is recorded open with
-`back to <specify|design|implement|test|code>: ...`, and the gate runs with
+`back to <specify|design|implement|test|code|review>: ...`, and the gate runs with
 `--allow-open`: open findings are reported as a warning, and so is a failing
 suite while a finding is open; every other check must still pass.
 `specworks cycle` turns the open findings into the next cycle
@@ -258,6 +259,29 @@ Read the module's `<docsPath>/architecture.md` first (`docsPath` of the module i
    ```
    - **accepted**: only with the user's explicit agreement, with the reason.
 
+   **Findings of validation.md**: `specworks cycle --change "<ref>" --json`
+   lists every open finding of the check artifacts, each by its ID. A `V<n>`
+   finding is validate's: check the work a step marked `done in <step>:`
+   under it, and carry out the ones routed `back to review:` (e.g. account
+   for a file); then record what you checked, and never tick it:
+   ```bash
+   specworks finding done V<n> --in review --change "<ref>" "<what was checked>"
+   ```
+   It is then routed to validate, which confirms and ticks it; `cycle` gives
+   it no build cycle and says `next: validate`. A `V<n>` finding whose work
+   is not done yet is a finding of this review: add it to review.md as usual.
+
+   **Findings of inspection.md**: an `I<n>` finding is a reviewer's note from
+   `/specworks-inspect`. Treat it as a `V<n>`: answer a `question` (or turn
+   it into a finding of this review), check the work a step marked `done in
+   <step>:` under the others, and record what you checked, never ticking it:
+   ```bash
+   specworks finding done I<n> --in review --change "<ref>" "<what was checked or answered>"
+   ```
+   It is then routed to inspect, which confirms and ticks it on its next
+   run; `cycle` gives it no build cycle. An `I<n>` finding whose work is not
+   done yet is a finding of this review: add it to review.md as usual.
+
 5. **Write `review.md`**
 
    ```bash
@@ -304,9 +328,12 @@ artifact is written), and before the closing question, commit with specworks com
 - it stages the change folder and every file that changed since the phase
   started, and nothing else (never `git add -A`); do not stage or commit by
   hand;
-- the subject is `<ref>: <phase>`; when the project has a commit convention (a
-  commit skill, `CLAUDE.md`, `.github/copilot-instructions.md`, the project
-  `context`), follow it with `--message "<subject>"` and add its trailers with
+- the subject is `<ref>: <phase>`, and `<ref>: implement (<half>)` in implement
+  (`--half test` or `--half code`, refused in any other phase);
+  a message given with `--message "<text>"` follows it: `<ref>: <phase> - <text>`
+  (one line); when the project has a commit convention (a commit skill,
+  `CLAUDE.md`, `.github/copilot-instructions.md`, the project `context`),
+  follow it with `--message "<text>"` and add its trailers with
   `--trailer "Key: value"` (repeat it, in order);
 - name in the report the files it lists as left out (dirty before the phase
   started, not committed) and as already dirty when the phase started

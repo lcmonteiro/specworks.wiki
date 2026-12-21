@@ -44,6 +44,11 @@ flowchart TD
     Q -->|no| S["stop; findings stay open<br/>in review.md"]
 ```
 
+**Which model.** Before each subagent, the build runs `specworks model <phase>
+--json` and starts it on the `claude` alias it gives (`sonnet`, `opus` or
+`haiku`), or on the session's model when there is none. The models are set
+under [`models:`](Reference-Configuration#models) in the config.
+
 ## Steps
 
 | # | Step | Command | What it reads from the output |
@@ -55,8 +60,8 @@ flowchart TD
 | 4 | Ask about a new cycle | `specworks cycle` | none open → done; `handOver: /specworks-specify` → stop, offering `/specworks-specify` (recommended) or stop; otherwise lists the findings with their step and asks "Start cycle n: <phases>? (yes/no)" |
 | 5 | Report and stop | `specworks trace --write` | per cycle: steps run, API, tests, code, worktree merge, findings found/resolved/accepted. Says "The build is complete." and ends with `1. /specworks-done <ref> (recommended)`, `2. /specworks-validate <ref>` or `3. Stop here` |
 
-From cycle 2 on, each step works only on the open findings of review.md that
-belong to it (`specworks cycle --json` lists each with its step in `phase`),
+From cycle 2 on, each step works only on the open findings of the check
+artifacts (`R<n>` in review.md, `V<n>` in validation.md) that belong to it (`specworks cycle --json` lists each with its step in `phase`),
 plus what later steps need to follow them (a new API needs its tests and code).
 A finding routed to `implement` belongs to both halves; one marked
 `done in <step>:` has that step's part done already.
@@ -83,6 +88,9 @@ Neither half runs the tests: `gate implement` after the merge checks the
 tasks, the tags and build, typecheck and lint. The tests meet the code first
 in review, which runs only the touched capabilities' test folders when
 `commands.test_scoped` is set.
+
+A finding marked `done in review:` waits for the step that found it (validate
+or inspect) and starts no cycle.
 
 After the third cycle the skill says how many cycles ran and what keeps
 coming back: repeated findings usually mean the spec or design needs a
@@ -199,6 +207,11 @@ their questions, and write the answers to disk.
   Result: question <the closing question as the skill asks it, options included>
   Result: blocked <what failed, and the phase or skill it goes back to>
   ```
+- **The phase's model**: before starting each phase subagent, run
+  `specworks model <phase> --json` and pass its `claude` value as the subagent's `model`
+  (Claude Code: `Agent`'s `model`). When `claude` is null, leave the
+  parameter out: the subagent then runs on the session's model. The prompt
+  stays the fixed text above.
 - **On `Result: done`**: report its line and start the next phase.
 - **On `Result: question`**: ask the user the question as it is. Write the
   answer where the next run of the phase reads it, then start a fresh
@@ -268,7 +281,8 @@ of <skills folder>/specworks-build/SKILL.md.
    - the **test** half in a subagent with its own git worktree (Claude Code:
      `Agent` with `isolation: "worktree"`); add to its prompt nothing but the
      fixed text. When it is done, its changes are on the worktree's branch:
-     commit them there if the subagent did not;
+     commit them there with `specworks commit --change "<ref>" --half test`
+     if the subagent did not;
    - the **code** half in a subagent in the main checkout, at the same time.
 
    Wait for both. Then merge the worktree's branch into the main checkout
@@ -286,9 +300,10 @@ of <skills folder>/specworks-build/SKILL.md.
    repository): run the test half first, then the code half, both in the
    main checkout; the code half still does not read the test half's tests.
 
-   From the second cycle on, each step works on the **open findings in
-   review.md** that belong to it (`specworks cycle --change "<ref>" --json`
-   lists each finding with its step in `phase`): carry out the agreed
+   From the second cycle on, each step works on the **open findings of the
+   check artifacts** that belong to it (`R<n>` in review.md, `V<n>` in
+   validation.md after a validate; `specworks cycle --change "<ref>" --json`
+   lists each finding by its ID with its step in `phase`): carry out the agreed
    proposal in the finding's Decision, plus whatever the later steps need to
    follow it (a new API needs its tests and code). A finding routed to
    `implement` belongs to both halves. A finding marked `done in <step>:`
@@ -307,8 +322,10 @@ of <skills folder>/specworks-build/SKILL.md.
    **open** with the phase that will carry it out, instead of being fixed
    inside review. It decides nothing with the user itself:
 
-   - **First run**: it ticks the findings from an earlier cycle that are
-     now done (`- [x]`, with `specworks finding close`), adds every new
+   - **First run**: it ticks its own (`R<n>`) findings from an earlier cycle
+     that are now done (`- [x]`, with `specworks finding close`), marks each
+     `V<n>` finding of validation.md it checked `done in review:` (with
+     `specworks finding done V<n> --in review`; validate ticks it), adds every new
      finding open with the change it proposes (`specworks finding add`), then returns them all in one
      `Result: question` (small, obvious ones grouped into one yes/no
      question, as review does):
@@ -320,7 +337,7 @@ of <skills folder>/specworks-build/SKILL.md.
      answer into the finding's `**Decision**:` line in review.md with
      `specworks finding decide R<n> --change "<ref>" "<decision>"`: the
      proposal as agreed (`back to <step>: ...`, where a step is specify,
-     design, implement, test or code), the user's other choice,
+     design, implement, test, code or review), the user's other choice,
      or `accepted: <reason>`, which ticks the box. Spec findings
      (`spec-gap`) get `back to specify: ...`.
    - **Then**, once every `**Decision**:` line is written, run
@@ -341,7 +358,8 @@ of <skills folder>/specworks-build/SKILL.md.
    specworks cycle --change "<ref>"
    ```
 
-   - **No open findings**: the build is done (go to step 5).
+   - **No open findings**, or only findings waiting for validate (no
+     `startAt`, `next: validate`): the build is done (go to step 5).
    - **A spec finding** (`handOver` is `/specworks-specify`): stop the build.
      Explain which requirement is missing or wrong, and offer:
      ```

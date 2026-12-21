@@ -50,15 +50,16 @@ $ uv run --project /path/to/specworks specworks init
 
 | Package | What it holds |
 |---|---|
-| `cli/` | the `specworks` command: `app.py` (Typer app and command groups), `output.py` (options, JSON/text output, resolving changes), and one module per area: `project.py`, `changes.py`, `specs.py`, `workflow.py` |
-| `core/` | `config.py`, `config_file.py`, `workspace.py`, `changes.py`, `runner.py`, `git.py`, `files.py`, `validators.py`, `errors.py` (`SpecworksError`, the base of every error the CLI reports) |
+| `cli/` | the `specworks` command: `app.py` (Typer app and command groups), `output.py` (options, JSON/text output, resolving changes), and one module per area: `project.py`, `changes.py`, `specs.py`, `workflow.py`, `harness.py`, `login.py`, `telemetry.py` |
+| `core/` | `config.py`, `config_file.py`, `workspace.py`, `changes.py`, `runner.py`, `models.py` (a phase's model), `events.py` (a change's event log), `git.py`, `files.py`, `validators.py`, `errors.py` (`SpecworksError`, the base of every error the CLI reports) |
 | `specs/` | `specfile.py`, `capabilities.py`, `check.py`, `tasks.py`, `trace.py`, `merge.py` |
-| `workflow/` | `artifacts.py`, `checks.py` (gates and validate are lists of these checks), `gate.py`, `review.py`, `cycle.py`, `merge.py` (`specworks merge`), `validate.py` |
-| `tools/` | `diagrams.py` (D2), `skills.py` (reading, rendering and installing the agent skills) |
+| `workflow/` | `artifacts.py`, `checks.py` (gates and validate are lists of these checks), `gate.py`, `review.py`, `findings.py` (reading and writing check artifacts), `inspection.py`, `cycle.py`, `merge.py` (`specworks merge`), `validate.py` |
+| `tools/` | `diagrams.py` (D2), `skills.py` (reading, rendering and installing the agent skills), `langfuse.py` (sending events) |
+| `harness/` | the `specworks harness` chat, needs the `harness` extra: `session.py`, `backend.py`, `workspaces.py`, `confine.py`, `router.py`, `model.py`, `copilot.py`, `logins.py`, and `peers/`, one module per skill |
 
 Each package has a `docs/` folder with its capability's living docs
 (`spec.md`, `requirements.md`, `design.md`), written by `specworks close`, not
-by hand. `tests/` holds the pytest suite; `helpers.py` and `samples.py` build
+by hand. `tests/<capability>/` holds each capability's tests, and `tests/` the untagged ones; `helpers.py` and `samples.py` build
 the sample projects. `conftest.py` sets `TERM=dumb` for every test, so the CLI
 writes plain text and a test that matches its output also passes on CI, where
 colour codes would split text such as `--dir`. A change that has no behaviour change (skill text, docs,

@@ -30,7 +30,6 @@ to do.
 |---|---|---|
 | `design.md has an Interfaces section` [FAIL] | the API is not recorded | write `## Interfaces`, or "None" (design) |
 | `every file named under Interfaces exists` [FAIL] | a stub file is missing or misspelled | create the stub or fix the path (design) |
-| `the existing tests still pass with the stubs` [FAIL] | a stub broke an import or behaviour | fix the stub (design) |
 | `every acceptance criterion has a test` [FAIL] + IDs | criteria without an `@ac` tag | write the tests; check tag spelling (test) |
 | `AC-LNK-... (no capability uses the prefix LNK; did you mean LINK?)` | a tag with a typo | fix the tag |
 | `@ac tags are in test files` [warn] | an `@ac` tag in a file not seen as a test | move it, or set `test_globs` |
@@ -46,8 +45,20 @@ to do.
 | `review.md is written` [FAIL] | no review yet | `specworks instructions review` (review) |
 | `changed files without tags are accounted for` [FAIL] + paths | an untagged changed file is not explained | list it under "Changed files without tags" (review) |
 | `no open finding in review.md` [FAIL] | findings still open | resolve them, or in a build run the next cycle (`specworks cycle`) |
+| `no open finding in validation.md` [FAIL] | a failed check validate recorded is still open | fix it, then `specworks validate --write` ticks it; confirm one you added yourself with `finding close V<n>` |
 | `type 'x' is not one of spec-gap, ...` | a finding with an unknown type | use a known type, or add `back to <phase>:` |
 | `the change's commits are compared with its base` [warn] | working on the base branch with no start commit | work on a branch, or pass `--base` |
+
+## Models and the harness
+
+| Message | Meaning | What to do |
+|---|---|---|
+| `specworks harness needs the harness extra: install specworks[harness]` | the extra is not installed (`login` says the same) | [install it](CLI-Harness#specworks-harness) |
+| an error naming `SPECWORKS_MODEL_API_KEY` | the harness has no key and no stored login | set the key, or `specworks login copilot` |
+| an error naming a `models.` setting and an alias | with your own API key there is no model list to resolve `sonnet`, `opus` or `haiku` | set full model ids under `models:` |
+| `harness.model can no longer be set` / a `harness.model` deprecation warning | replaced by the `models:` block | `specworks config set models.default <model>` |
+| `<ref> is in implement: say which half` | `commit` in implement without `--half` | add `--half test` or `--half code` |
+| `telemetry is off` / `telemetry keys missing: ...` | `telemetry push` with telemetry not set up | see [`telemetry`](Reference-Configuration#telemetry) |
 
 ## Commands, diagrams, names
 
@@ -61,6 +72,7 @@ to do.
 | `change '<name>' was archived at ...` | the name is taken | pick another name |
 | a change in `.specworks/changes/<name>` is not listed | in-flight changes now live in `.specworks/changes/active/` | `git mv .specworks/changes/<name> .specworks/changes/active/<name>` for each one (`archive/` stays) |
 | `the ID prefix X is already used by Y` | two capabilities share a prefix | `--prefix` with another one |
+| `change '<name>' is archived at ...: its review.md takes no finding` | the change is closed | [reopen it](Skills-Reopen), or leave an inspection note (`--artifact inspection`) |
 | `a change becomes done only through specworks close` | `phase done` refused | run `/specworks-close` |
 | `no specworks config (.specworks/config.yml) found in this directory or its parents` | not in a specworks project | `cd` into it, or `specworks init` |
 | `specworks keeps its config in .specworks/config.yml; move spec.yml to ...` | the project has the old layout (`<dir>.yml` and `<dir>/` at the root) | move `<dir>.yml` to `.specworks/config.yml` and `<dir>/` to `.specworks/` by hand; nothing is moved for you |

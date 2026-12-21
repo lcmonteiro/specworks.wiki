@@ -13,6 +13,8 @@ flowchart LR
     design --> tasks
     tasks --> trace["traceability.md<br/>(specify, generated)"]
     tasks --> review["review.md<br/>(review)"]
+    review --> validation["validation.md<br/>(validate)"]
+    tasks --> inspection["inspection.md<br/>(inspect, optional)"]
 ```
 
 `specworks status` shows each one as:
@@ -29,6 +31,9 @@ flowchart LR
 
 `skipped`
 : not needed (delta specs of a change marked with `specworks skip-specs`).
+
+`open`
+: `inspection.md` only: it has notes still open.
 
 An optional artifact (refinement, design) counts as done for the artifacts
 that depend on it.

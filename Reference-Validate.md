@@ -16,6 +16,8 @@ the `fix` of every critical failure.
 | Completeness | `review.md` is written | ✔ | `/specworks-review` |
 | Completeness | every finding in `review.md` is readable | ✔ | `/specworks-review` |
 | Completeness | no open finding in `review.md` | ✔ | `/specworks-review` |
+| Completeness | every finding in `validation.md` is readable | ✔ | `/specworks-validate` |
+| Completeness | no open finding in `validation.md` | ✔ | `/specworks-validate` |
 | Correctness | specs and tasks are valid | ✔ | `/specworks-specify` |
 | Correctness | `specworks check` has no warnings | warn | `/specworks-specify` |
 | Correctness | the specs are the ones agreed when specify passed | warn | `/specworks-specify` |
@@ -41,13 +43,22 @@ Open tasks are reported by kind, each check listing only its own tasks. A
 change written before the `[test]` / `[code]` markers existed has its open
 tasks sent to `/specworks-design`; mark them to route them.
 
+## `validation.md`
+
+`specworks validate --write` (what [/specworks-validate](Skills-Validate) runs)
+records the result: one `V<n>` finding per failed blocking check, except the open
+findings themselves. Its type follows the `fix`: `spec-gap`, `design-gap`,
+`test-gap` or `code-gap`, or `quality` with `back to review:`. Warnings go in the
+Summary, never as findings. Without `--write`, `validate` writes nothing, and
+`gate validate`, `start close` and `close` never do.
+
 ## Example
 
 A FAIL with one critical failure and two warnings, and its `goBackTo`:
 
 ```console
 $ specworks validate --change add-short-links --base main --no-run
-Completeness (8/9)
+Completeness (10/11)
   [ok  ] planning artifacts exist (proposal, specs, tasks)
   [FAIL] every [code] task is done (specworks task list --pending)  -> /specworks-code
            2.3 Implement `resolve` (REQ-LINK-002) tagged `@req`; verify the 2.2 tests pass

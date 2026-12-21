@@ -14,6 +14,8 @@ the installed package.
 | `tasks` | specify | `tasks.md` | specs, design | |
 | `traceability` | specify | `traceability.md` (generated) | tasks | |
 | `review` | review | `review.md` | tasks | |
+| `validation` | validate | `validation.md` | review | yes |
+| `inspection` | inspect | `inspection.md` | tasks | yes |
 
 ## The rules: `schema.yaml`
 
@@ -60,14 +62,16 @@ artifacts:
         it is a real option. Weigh each option against the outcomes: say which
         outcomes it meets and which it fails.
       - **Recommendation**: The option you recommend and why, in a few lines.
-        Leave it as "Pending" if the user has not agreed yet.
+        Leave it as "Pending" if the user has not agreed yet. When the request
+        itself is not a good idea, write `Not recommended: <why>` and the
+        user's decision (went on anyway, reshaped, or abandoned).
       - **Open Questions**: Questions that must be answered before proposing.
         Each one says who can answer it. Remove questions once answered and
         record the answer in the relevant section.
       - **Candidate Capabilities**: Capabilities likely to be added or modified,
         using existing capability names from `specworks context` when they fit.
-        Qualify capabilities of other modules as `module:capability`, and for a
-        new capability say which module should own it.
+        Qualify capabilities of other modules as `module:capability`, and
+        for a new capability say which module should own it, its code path and a one-line description.
 
       Keep it to 1-2 pages. No requirements, no tasks, no code: those belong to
       the specify phase.
@@ -262,6 +266,8 @@ artifacts:
     generates: review.md
     template: review.md
     requires: [tasks]
+    # A check artifact: its findings are R<n>, and open ones block the review and validate gates.
+    findings: {letter: R, blocks: [review, validate]}
     instruction: |
       Record the review: every place where the code, the specs and the design
       (API) disagree, the change proposed for each, and what was decided. It is the evidence /specworks-validate
@@ -301,6 +307,57 @@ artifacts:
       lists under untracedSource / untracedTests: why it needs no tag, or the
       finding that covers it. `specworks gate review` checks they are all
       mentioned and that no finding is still open.
+
+  - id: validation
+    phase: validate
+    generates: validation.md
+    template: validation.md
+    requires: [review]
+    # Written by `specworks validate --write`; a change that passed validate without it needs none.
+    optional: true
+    # A check artifact: its findings are V<n>, and open ones block the validate gate.
+    findings: {letter: V, blocks: [validate]}
+    instruction: |
+      Record what validate found: one finding per failed blocking check, routed
+      to the phase that fixes it, and the verdict. It is written by
+      `specworks validate --write --change <ref>`, never from scratch: the
+      command adds a finding for each failed blocking check (with its
+      `**Check**` line), ticks the ones it wrote before whose check now passes,
+      and rewrites the Summary.
+
+      Findings (`- [ ] V<n>` open, `- [x] V<n>` confirmed) read like review.md's,
+      with the same types and routes (`back to <step>:`, `done in <step>:`),
+      where a step is specify, design, implement, test, code or review. Add a
+      finding validate cannot see with
+      `specworks finding add <type> "<text>" --proposal "<proposal>" --artifact validation --change <ref>`.
+      The step that carries out a finding marks it with
+      `specworks finding done V<n> --in <step> "<what changed>"`; review marks
+      the V findings it checked `done in review:`, and only validate confirms
+      and ticks them. Write "None." under Findings when there are none; the
+      warnings go in the Summary, never as findings.
+
+  - id: inspection
+    phase: inspect
+    generates: inspection.md
+    template: inspection.md
+    requires: [tasks]
+    # Written only by /specworks-inspect, and only when the reviewer leaves notes.
+    optional: true
+    # A check artifact: its findings are I<n>, and open ones block no gate.
+    findings: {letter: I, blocks: []}
+    instruction: |
+      Record the notes a reviewer left while inspecting the change, open or
+      closed: one finding per note, written with
+      `specworks finding add <type> "<text>" --proposal "<proposal>" --artifact inspection --change <ref>`,
+      never by hand. Nothing is written when there are no notes.
+
+      Findings (`- [ ] I<n>` open, `- [x] I<n>` confirmed) read like review.md's,
+      with the same types plus **question** (a doubt for review to answer), and
+      the same routes (`back to <step>:`, `done in <step>:`). A finding may
+      carry a **Suggestion**: the text in an indented code fence under its
+      Proposal, which never routes it. After review, an open I finding waits
+      for the next inspection, which confirms and ticks it. Inspection blocks
+      no gate.
 ```
 
 </details>
@@ -366,7 +423,7 @@ artifacts:
 
 ## Candidate Capabilities
 
-- `<!-- capability -->`: new | modified - <!-- why -->
+- `<!-- capability -->`: new (<!-- owning module -->, `<!-- code path -->`) | modified - <!-- what it covers, or why it changes -->
 ```
 
 </details>
@@ -513,7 +570,7 @@ Write diagrams/<name>.d2, run `specworks diagrams --change <ref>`, then embed:
 
 ## 1. <!-- group -->
 
-- [ ] 1.1 Add/extend <!-- interface --> as stubs (<!-- REQ-... -->); verify it builds and existing tests pass
+- [ ] 1.1 Add/extend <!-- interface --> as stubs (<!-- REQ-... -->); verify it builds
 - [ ] 1.2 [test] Write failing tests for <!-- AC-... --> tagged `@ac <!-- AC-... -->`; verify they fail for the right reason
 - [ ] 1.3 [code] Implement <!-- behaviour --> (<!-- REQ-... -->) tagged `@req <!-- REQ-... -->`; verify `specworks run test`
 

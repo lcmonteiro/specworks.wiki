@@ -16,7 +16,7 @@ what to run next, or when you say "onboard", "where am I", "what next" or
 "specworks pilot".
 
 **Pilot and autopilot.** Pilot asks you at every stop; its unattended pair,
-`/specworks-autopilot`, answers its own stops from specify to a passed
+[`/specworks-autopilot`](Skills-Autopilot), answers its own stops from specify to a passed
 validate. Once a change is refined, pilot offers autopilot right after the
 recommended step.
 
